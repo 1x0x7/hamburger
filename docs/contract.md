@@ -43,6 +43,7 @@
 | `customer/<손님>_<happy\|wait\|sad\|angry>.png` | 64×64 |
 | `station/grill.png` / `toaster.png` / `drink.png` | 112×64 / 48×48 / 48×64 |
 | `station/counter.png` / `trash.png` / `truck.png` | 96×32 / 32×34 / 96×48 |
+| `station/grill3.png` (그릴 3칸 업그레이드) | 134×64 |
 | `ui/heart.png` `ui/coin.png` `ui/star.png` / `ui/hand.png` | 16×16 / 32×32 |
 | `ui/cup_empty.png` `ui/cup_full.png` | 32×32 |
 | `ui/panel_day.png` `ui/panel_evening.png` `ui/button.png` 9-slice, 테두리 8px | 24×24 |
