@@ -14,6 +14,9 @@ KEY = np.array([-.45, .78, .44], np.float32)
 KEY /= np.linalg.norm(KEY)
 
 
+REMAP = {}   # 분위기별 색 바꾸기: 원래 색 단계 → 새 색 단계
+
+
 def rgb(h):
     return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.uint8)
 
@@ -144,7 +147,7 @@ class Model:
         for k, s in ((1.5, .5), (4, .3), (8, .2)):
             occ += s * np.clip(1 - self.dist(p + n * k)[0] / k, 0, 1)
         lum = .14 + .62 * np.clip(n @ KEY, 0, 1) + .24 * (.5 + .5 * n[:, 1])
-        lum *= 1 - .75 * ao * occ
+        lum *= 1 - .32 * ao * occ
         if shadow:   # 등불 쪽으로 가려진 곳
             s = np.full(len(p), 1.5, np.float32)
             free = np.ones(len(p), np.float32)
@@ -152,7 +155,7 @@ class Model:
                 d = self.dist(p + n * .6 + KEY * s[:, None])[0]
                 free = np.minimum(free, np.clip(.5 + d / (s * .12 + .6), 0, 1))
                 s += np.clip(d, 1.2, 9)
-            lum *= .62 + .38 * free
+            lum *= .84 + .16 * free
         col = np.zeros((len(p), 3), np.uint8)
         dark = np.zeros((len(p), 3), np.uint8)
         for i, (_, ramp, paint, tex, glow, _, _) in enumerate(self.parts):
@@ -160,13 +163,16 @@ class Model:
             if not m.any():
                 continue
             q = p[m]
-            v = lum[m] + (tex(q) if tex else 0)
+            e_ = tex(q) if tex else np.zeros(len(q))
+            # 면당 3단계(그늘·바탕·밝음). 질감은 뚜렷한 선만 한 단계 바꾼다
+            lv0 = 2 + (lum[m] > .43) + (lum[m] > .80) - (e_ < -.13) + (e_ > .15)
             pick = [(np.ones(len(q), bool), ramp)] + [(c(q), r) for c, r in paint]
             cc, dd = np.zeros((len(q), 3), np.uint8), np.zeros((len(q), 3), np.uint8)
             for c, r in pick:
+                r = REMAP.get(tuple(r), r)
                 R = np.array([rgb(x) for x in r])
-                lv = np.clip((v if not glow else v * 0 + .7 + (tex(q) if tex else 0)) * len(R), 0, len(R) - 1).astype(int)
-                cc[c], dd[c] = R[lv[c]], R[0]
+                lv = np.clip((.7 + e_) * len(R), 0, len(R) - 1).astype(int) if glow else np.clip(lv0, 1, len(R) - 1)
+                cc[c], dd[c] = R[lv[c]], (R[0].astype(int) * .6 + R[1] * .4).astype(np.uint8)
             col[m], dark[m] = cc, dd
         out = np.zeros((h * w, 4), np.uint8)
         out[idx, :3], out[idx, 3] = col, 255
@@ -185,7 +191,7 @@ class Model:
             on = dep < 9000
             out[back & on, :3] = dk[back & on]
             z = step & on & ~back
-            out[z, :3] = (out[z, :3] * .35 + dk[z] * .65).astype(np.uint8)
+            out[z, :3] = (out[z, :3] * .45 + dk[z] * .55).astype(np.uint8)
         self.depth, self.pos = dep, (idx, p)
         return Image.fromarray(out)
 

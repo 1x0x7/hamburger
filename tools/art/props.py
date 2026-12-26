@@ -1,8 +1,6 @@
 """음식, 기계, 재료통, 가게. 손님과 같은 카메라로 찍는다."""
-from multiprocessing import get_context
 import numpy as np
-from PIL import Image
-from engine import C, S, Model, at, ball, block, box, cut, disc, limb, noise, plane, ring
+from engine import Model, ball, block, box, cut, disc, limb, noise, ring, stamp
 
 STEEL = ('#1c2036', '#343d5a', '#56647f', '#8494a6', '#b6c4c8', '#eef4e6')
 IRON = ('#120f20', '#201c34', '#322c48', '#4a435e', '#6c6478', '#9a92a0')
@@ -70,7 +68,7 @@ def layer(m, name, y=0.0, toasted=False, cook='perfect'):
             r = np.hypot(p[:, 0], p[:, 2])
             q = np.stack([a, p[:, 1] - y - 1 + np.maximum(r - 18.5, 0) * .75, b], 1)
             return box((0, 0, 0), (18.3, 1.1, 18.3), .8)(q) * .75
-        m.add(f, CHEESE, tex=lambda p: np.full(len(p), -.08))
+        m.add(f, CHEESE)
         return 2
     if name == 'lettuce':
         def f(p):
@@ -116,38 +114,46 @@ def tub(fill):
 
 
 def bin_of(name):
-    g = np.random.default_rng(5)
+    """내용물은 크게, 통 위로 솟게 담아 한눈에 구분한다."""
+    def bun_top(m):
+        for x in (-8.4, 8.4):
+            m.add(ball((x, 9, 0), (8.6, 8.6, 9.4)), BUN)
+            for a, b in ((-3, 2), (2, 3), (0, -2), (4, -1), (-4, -3), (0, 5)):
+                m.add(ball((x + a, 9 + 8.6 * np.sqrt(1 - a * a / 74 - b * b / 88), b), (1.2, .8, .9)), PAPER)
 
-    def buns(top):
-        def f(m):
-            for x, z in ((-8.5, -5), (8.5, -5), (-8.5, 5), (8.5, 5)):
-                if top:
-                    m.add(ball((x, 8.5, z), (8, 6.5, 6.6)), BUN)
-                    for a, b in ((-2, 1), (2, 2), (0, -2), (3, -1), (-3, -2)):
-                        m.add(ball((x + a, 8.5 + 6.4 * np.sqrt(1 - (a * a / 64 + b * b / 43)), z + b), .8), PAPER)
-                else:
-                    m.add(disc((x, 9.5, z), 7.8, 2.6, 1.8), BUN, [(lambda p: p[:, 1] > 11.6, CRUMB)], lambda p: np.where(p[:, 1] > 11.6, -.3 + crumbs(p[:, 0], p[:, 2]) * .25, 0))
-        return f
+    def bun_bottom(m):
+        for x, y in ((-7.5, 8), (7.5, 11)):
+            m.add(disc((x, y, 0), 9.4, 3, 1.6), BUN, [((lambda x, y: lambda p: (p[:, 1] > y + 2.4) & (np.hypot(p[:, 0] - x, p[:, 2]) < 7.6))(x, y), CRUMB)])
 
     def patty(m):
-        for x, y in ((-8, 6), (8, 6), (-8, 10), (8, 10)):
-            m.add(disc((x, y, 1), 8, 1.8, 1.4), BEEF['raw'], tex=lambda p: crumbs(p[:, 0], p[:, 2]) * .25)
+        for x, y in ((-7.5, 8), (7.5, 11)):
+            m.add(disc((x, y, 0), 9.6, 2.6, 1.8), BEEF['raw'])
+            for a, b in ((-4, -2), (1, -4), (4, 1), (-1, 3), (-5, 4), (3, 5)):
+                m.add(ball((x + a, y + 2.5, b), (1.3, .5, 1)), BEEF['raw'][1:] + ('#ffe6dc',))
 
     def cheese(m):
-        for i in range(5):
-            m.add(box((-7 + i % 2 * 1.5, 5 + i * 1.7, 0), (8, .8, 8.5), .5), CHEESE, tex=lambda p: np.full(len(p), -.08))
-            m.add(box((9 - i % 2 * 1.5, 4 + i * 1.7, .5), (7, .8, 8.5), .5), CHEESE, tex=lambda p: np.full(len(p), -.08))
+        for i in range(4):
+            m.add(box((-1.2 + i % 2 * 2.4, 6 + i * 2.5, 0), (12.5, 1.1, 9), .5), CHEESE)
+        for x, z, r in ((-6, -3, 2), (3, 2, 2.4), (7, -4, 1.5), (-4, 5, 1.4)):
+            m.add(disc((x, 14.6, z), r, .3, .1), CHEESE[1:3] * 3)
 
     def lettuce(m):
-        for i in range(16):
-            m.add(ball((g.uniform(-13, 13), 9 + g.uniform(0, 4), g.uniform(-8, 8)), (5.2, 1.6, 4.4)), LEAF, tex=lambda p: crumbs(p[:, 0], p[:, 2]) * .3)
+        for x, z, a in ((-9, -3, 0), (9, -3, 2), (0, -5, 4), (-6, 5, 1), (7, 5, 3)):
+            def leaf(p, x=x, z=z, a=a):
+                u, v = p[:, 0] - x, p[:, 2] - z
+                t, r = np.arctan2(v, u), np.hypot(u, v)
+                return np.maximum(np.abs(p[:, 1] - 10 - a * .5 - np.sin(t * 6 + a) * r * .16) - .8, r - 7.6 - np.sin(t * 5) * .7) * .5
+            m.add(leaf, LEAF, [((lambda x, z: lambda p: np.abs(p[:, 0] - x - (p[:, 2] - z) * .3) < .8)(x, z), LEAF[2:] + LEAF[5:] * 2)])
 
     def tomato(m):
-        for x, z, h in ((-10, -4, 9), (0, -5, 10), (10, -4, 9), (-6, 5, 10), (6, 5, 11)):
-            c = (lambda x, z: lambda p: (np.hypot(p[:, 0] - x, p[:, 2] - z) < 4.6) & (np.hypot(p[:, 0] - x, p[:, 2] - z) > 1.4) & (p[:, 1] > h + .8))(x, z)
-            m.add(disc((x, h, z), 6.4, 1.4, 1), TOMATO, [(c, ('#a82a20', '#c8402a', '#ee7a3c', '#ff9c50', '#ffba6c', '#ffd890'))], lambda p: np.full(len(p), -.25))
+        m.add(ball((-8, 9, -1), (8.4, 7.4, 8.4)), TOMATO)
+        for a in range(5):
+            m.add(limb((-8, 16.4, -1), (-8 + 4 * np.cos(a * 1.26), 15.6, -1 + 4 * np.sin(a * 1.26)), 1.1, .7), LEAF)
+        for x, y, z in ((8, 9, -2), (7, 11.5, 3)):
+            c = lambda p, x=x, y=y, z=z: (p[:, 1] > y + .8) & (np.hypot(p[:, 0] - x, p[:, 2] - z) < 6) & (np.abs(np.sin(np.arctan2(p[:, 2] - z, p[:, 0] - x) * 2)) > .4) & (np.hypot(p[:, 0] - x, p[:, 2] - z) > 1.6)
+            m.add(disc((x, y, z), 8, 1.4, .8), TOMATO, [(c, ('#a82a20', '#c8402a', '#f08848', '#ffa85c', '#ffc47c', '#ffd890'))])
 
-    return tub({'bun_top': buns(1), 'bun_bottom': buns(0), 'patty_beef': patty, 'cheese': cheese, 'lettuce': lettuce, 'tomato': tomato}[name])
+    return tub({'bun_top': bun_top, 'bun_bottom': bun_bottom, 'patty_beef': patty, 'cheese': cheese, 'lettuce': lettuce, 'tomato': tomato}[name])
 
 
 def bottle(name):
@@ -155,17 +161,16 @@ def bottle(name):
     c = SAUCE[name]
     m = Model()
     m.add(disc((0, 1, 0), 10.5, 1.4, 1), IRON)
-    m.add(disc((0, 13, 0), 8, 11.5, 2.4), c, [(lambda p: (np.abs(p[:, 1] - 12) < 5) & (p[:, 2] > 0), PAPER)])
-    m.add(limb((0, 24, 0), (0, 27, 0), 7.2, 4), c, group='n')
+    m.add(disc((0, 13, 0), 9.2, 11.5, 2.6), c, [(lambda p: (np.abs(p[:, 1] - 12) < 6) & (p[:, 2] > 0), PAPER)])
+    m.add(limb((0, 24, 0), (0, 27, 0), 8, 4.4), c, group='n')
     m.add(disc((0, 27.5, 0), 5, 1.4, .8), PAPER if name != 'sauce_mayo' else BRASS)
     m.add(limb((0, 28, 0), (0, 36, 0), 2.8, 1.0), PAPER if name != 'sauce_mayo' else BRASS)
     im = m.render(24, 40, 12, 32.5)
     # 상표
-    ic = {'sauce_ketchup': (['.gg.', 'rrrr', 'rrrr', '.rr.'], {'g': '#2f7a48', 'r': '#e23a30'}),
-          'sauce_mayo': (['.oo.', 'owwo', 'owyo', '.oo.'], {'o': '#c89a60', 'w': '#fffbe8', 'y': '#ffc63c'}),
-          'sauce_bulgogi': (['.r.r', 'brbb', 'bbbb', '.bb.'], {'r': '#e2504a', 'b': '#7e401e'})}[name]
-    from engine import stamp
-    stamp(im, 10, 21, *ic)
+    ic = {'sauce_ketchup': (['..gg..', '.gggg.', 'rrrrrr', 'rwrrrr', 'rrrrrr', '.rrrr.'], {'g': '#2f7a48', 'r': '#e23a30', 'w': '#ffb09a'}),
+          'sauce_mayo': (['..oo..', '.owwo.', 'owwwwo', 'owyywo', 'owyywo', '.oooo.'], {'o': '#b88a58', 'w': '#fffdf0', 'y': '#ffc02c'}),
+          'sauce_bulgogi': (['.r..r.', '..r..r', '.r..r.', 'bbbbbb', 'bllbbb', '.bbbb.'], {'r': '#e2504a', 'b': '#7e401e', 'l': '#b87440'})}[name]
+    stamp(im, 9, 20, *ic)
     return im
 
 
@@ -244,152 +249,3 @@ def trash():
     m.add(ball((-2, 14, 1), (5, 4, 5)), PAPER)
     m.add(ball((4, 13, -3), (4, 4, 4)), BUN)
     return m.render(32, 34, 16, 25)
-
-
-# ---------- 가게 ----------
-ZW = 116.0      # 뒷벽
-LANTERNS = ((132, 58), (338, 58), (452, 58))   # x, 높이
-
-
-def shop():
-    m = Model()
-    g = np.random.default_rng(12)
-    plank = noise((1, 1), 21)
-    knots = noise((7, 1.4), 22)
-
-    def floor(p):
-        r = np.floor(p[:, 2] / 13)
-        sh = (p[:, 0] + (r % 3) * 37)
-        line = (p[:, 2] % 13 < 1.5) | (sh % 74 < 1.2)
-        return np.where(line, -.26, plank(r + np.floor(sh / 74) * 5, r) * .16 + knots(p[:, 0], p[:, 2]) * .07 - .10)
-    m.add(plane(0), WALNUT, tex=floor)
-
-    # 뒷벽: 벽돌 아래에 나무 허리벽
-    def bricks(p):
-        r = np.floor(p[:, 1] / 7)
-        u = p[:, 0] + (r % 2) * 8
-        line = (p[:, 1] % 7 < 1.3) | (u % 16 < 1.3)
-        return np.where(line, -.2, plank(np.floor(u / 16), r) * .2) + .12
-    m.add(block(-20, 0, ZW - 20, 500, 140, ZW, 0), BRICK, tex=bricks)
-    m.add(block(-20, 0, ZW - 4, 500, 26, ZW + 2.5, 0), WALNUT, tex=lambda p: np.where(p[:, 0] % 12 < 1.5, -.22, .1))
-    m.add(block(-20, 25, ZW - 4, 500, 29, ZW + 5, 1), OAK)
-
-    # 창
-    x0, x1, y0, y1 = 176, 296, 36, 90
-    sky = lambda p: np.clip((y1 - p[:, 1]) / 90 - .55, -.6, .3) + np.where(np.abs((p[:, 0] + p[:, 1] * 1.0) % 60 - 30) < 5, .12, 0)
-    hs = g.integers(8, 34, 40)
-
-    def city(p):
-        return p[:, 1] < y0 + hs[np.clip((p[:, 0] / 11).astype(int), 0, 39)]
-    lit = noise((3.5, 5), 31)
-    m.add(block(x0, y0, ZW - 2, x1, y1, ZW + 1, 0), GLASS, [
-        (city, ('#141230', '#1a1840', '#1e1c48', '#26265a', '#2c2e66', '#34386e')),
-        (lambda p: city(p) & (lit(p[:, 0], p[:, 1]) > .24) & (p[:, 0] % 3.5 > 1.2) & (p[:, 1] % 5 > 2), ('#ff9a3c', '#ffb850', '#ffc85c', '#ffd870', '#ffe890', '#fff')) if False else
-        (lambda p: city(p) & (lit(p[:, 0], p[:, 1]) > .24) & (p[:, 0] % 3.5 > 1.2) & (p[:, 1] % 5 > 2), ('#ff9a3c', '#ffb850', '#ffc85c', '#ffd870', '#ffe890', '#fff6c0'))], sky, glow=True)
-    for a, b, c, d in ((x0 - 4, y0 - 5, x1 + 4, y0), (x0 - 4, y1, x1 + 4, y1 + 5), (x0 - 4, y0, x0, y1), (x1, y0, x1 + 4, y1), (x0 + 38, y0, x0 + 41, y1), (x1 - 41, y0, x1 - 38, y1)):
-        m.add(block(a, b, ZW - 2, c, d, ZW + 5, 1), OAK)
-    m.add(block(x0 - 8, y0 - 8, ZW, x1 + 8, y0 - 4, ZW + 10, 1), OAK)
-    for x, r in ((186, LEAF), (236, RED), (284, LEAF)):    # 창턱 화분
-        m.add(disc((x, y0, ZW + 6), 4, 4, 1, .15), BRASS if r is RED else RED)
-        for i in range(7):
-            m.add(ball((x + g.uniform(-5, 5), y0 + 7 + g.uniform(0, 4), ZW + 6 + g.uniform(-2, 3)), 2.9), LEAF)
-        if r is RED:
-            for i in range(4):
-                m.add(ball((x + g.uniform(-5, 5), y0 + 11 + g.uniform(-1, 2), ZW + 9), 1.7), RED)
-
-    # 선반: 왼쪽과 오른쪽
-    def shelf(a, b, y):
-        m.add(block(a, y, ZW, b, y + 3, ZW + 12, .8), OAK)
-        x = a + 6
-        while x < b - 5:
-            k = int(g.integers(0, 5))
-            if k == 0:
-                c = [LEAF, SOY, TEAL][int(g.integers(0, 3))]
-                m.add(disc((x, y + 8, ZW + 6), 3, 5, 1), c, [(lambda p, y=y: np.abs(p[:, 1] - y - 7) < 2, PAPER)])
-                m.add(limb((x, y + 13, ZW + 6), (x, y + 17, ZW + 6), 1.6, 1.3), c)
-                x += 9
-            elif k == 1:
-                m.add(disc((x + 1, y + 7, ZW + 6), 4.4, 4.4, 1), [RED, BRASS, LEAF][int(g.integers(0, 3))])
-                m.add(disc((x + 1, y + 12, ZW + 6), 4.8, 1.2, .5), WALNUT)
-                x += 12
-            elif k == 2:
-                for i in range(4):
-                    m.add(disc((x + 2, y + 4 + i * 1.8, ZW + 6), 6, .8, .6), PAPER)
-                x += 15
-            elif k == 3:
-                m.add(disc((x + 2, y + 7, ZW + 6), 5.6, 4.2, 1.6), BRASS)
-                m.add(ball((x + 2, y + 12, ZW + 6), (5.4, 1.6, 5.4)), BRASS)
-                m.add(ball((x + 2, y + 14, ZW + 6), 1.2), WALNUT)
-                x += 15
-            else:
-                m.add(disc((x + 1, y + 5.5, ZW + 6), 3.4, 2.8, .8, .2), RED)
-                for i in range(6):
-                    m.add(ball((x + 1 + g.uniform(-4, 4), y + 10 + g.uniform(0, 4), ZW + 6 + g.uniform(-2, 3)), 2.6), LEAF)
-                x += 11
-    shelf(4, 118, 48)
-    shelf(4, 118, 72)
-    shelf(352, 398, 60)
-    shelf(352, 398, 38)
-
-    # 문
-    m.add(block(404, 0, ZW - 2, 448, 82, ZW + 4, 1), OAK)
-    m.add(block(409, 0, ZW, 443, 77, ZW + 6, 1), TEAL)
-    m.add(block(415, 38, ZW + 4, 437, 68, ZW + 6.6, .5), GLASS, tex=lambda p: -.15 + np.where(np.abs((p[:, 0] + p[:, 1]) % 40 - 20) < 4, .16, 0), glow=True)
-    m.add(block(425, 38, ZW + 4, 427, 68, ZW + 8, .3), OAK)
-    m.add(ball((438, 32, ZW + 7), 2), BRASS)
-    m.add(block(417, 14, ZW + 4, 435, 32, ZW + 7, .8), TEAL)
-
-    # 벽 등
-    for x, y in LANTERNS:
-        m.add(limb((x, y + 14, ZW), (x, y + 14, ZW + 8), 1.2, 1.2), IRON)
-        m.add(limb((x, y + 14, ZW + 8), (x, y + 8, ZW + 8), .8, .8), IRON)
-        m.add(disc((x, y + 7, ZW + 8), 4.6, 1.4, .8), IRON)
-        m.add(disc((x, y + 1, ZW + 8), 3.6, 5, 1), FIRE, glow=True, tex=lambda p: np.full(len(p), .2))
-        m.add(disc((x, y - 4, ZW + 8), 4.4, 1.2, .8), IRON)
-
-    # 바닥 소품: 화분, 통, 상자, 줄 서는 깔개
-    m.add(block(150, 0, 183, 474, .8, 214, .4), RED, [(lambda p: (np.abs(p[:, 2] - 198.5) > 11.5) & (np.abs(p[:, 2] - 198.5) < 13.5), BRASS)],
-          lambda p: np.where((p[:, 0] + p[:, 2]) % 6 < 1.4, -.08, -.02) - .12)
-    m.add(disc((140, 9, 152), 9, 9, 2, .15), RED)
-    for i in range(24):
-        a, h = i * 2.4, i / 24
-        m.add(ball((140 + 13 * np.sqrt(1 - h * .8) * np.cos(a), 21 + h * 20, 152 + 11 * np.sqrt(1 - h * .8) * np.sin(a)), 5), LEAF)
-    for x, z, y in ((464, 138, 0), (446, 150, 0)):
-        m.add(disc((x, y + 13, z), 11, 13, 3), OAK, [(lambda p: (np.abs(p[:, 1] - 5) < 1.4) | (np.abs(p[:, 1] - 21) < 1.4), IRON)], lambda p: np.where(np.arctan2(p[:, 2] - 144, p[:, 0] - 455) * 8 % 2 < .3, -.12, 0))
-    m.add(block(12, 0, 132, 40, 22, 158, 1), OAK, tex=lambda p: np.where((p[:, 1] % 7.5 < 1.3) & (p[:, 1] < 21) | (p[:, 0] % 7 < 1.2) & (p[:, 1] > 21), -.28, 0))
-    for i in range(9):
-        m.add(ball((18 + (i % 3) * 8, 24 + (i % 2) * 2, 138 + (i // 3) * 7), 4.4), TOMATO if i % 3 else LEAF)
-    m.add(block(46, 0, 128, 72, 18, 152, 1), OAK, tex=lambda p: np.where((p[:, 1] % 6 < 1.3) | (p[:, 0] % 6.5 < 1.2) & (p[:, 1] > 17), -.28, 0))
-    m.add(ball((59, 24, 140), (12, 8, 10)), PAPER, tex=lambda p: crumbs(p[:, 0], p[:, 1]) * .08 - .1)
-
-    # 손님 앞 카운터
-    m.add(block(-20, 0, 246, 500, 24, 268, 0), WALNUT, tex=lambda p: np.where(p[:, 0] % 24 < 1.6, -.2, .02))
-    grain = lambda p: .04 * np.sin(p[:, 2] * 1.5 + np.sin(p[:, 0] / 19) * 1.6) + np.where(p[:, 0] % 96 < 1.2, -.25, 0)
-    m.add(block(-20, 22, 243, 500, 27, 271, 1.6), OAK, tex=grain)
-    for x in range(4, 480, 24):
-        m.add(ball((x, 24.5, 271), 1), BRASS)
-
-    # 주방 작업대
-    m.add(block(-20, 0, 262, 139, 14, 426, 1), SLATE, tex=lambda p: np.where((p[:, 0] % 20 < 1.3) | (p[:, 2] % 26 < 1.8), -.2, plank(np.floor(p[:, 0] / 20), np.floor(p[:, 2] / 26)) * .1))
-    m.add(block(141, 0, 262, 289, 15, 426, 1), OAK, tex=lambda p: np.where((p[:, 2] % 23 < 1.7), -.24, plank(np.floor(p[:, 2] / 23), np.floor(p[:, 2] / 23)) * .16 + .05 * np.sin(p[:, 2] * 1.2 + np.sin(p[:, 0] / 15) * 1.8)) - .06)
-    m.add(block(291, 0, 262, 500, 14, 426, 1), WALNUT, tex=lambda p: np.where((p[:, 0] - 291) % 44 < 1.5, -.18, knots(p[:, 2], p[:, 0]) * .1))
-    for x in (140, 290):
-        m.add(block(x - 3, 0, 262, x + 3, 17, 427, 1), BRASS[:1] + BRASS[:5])
-    return strips(m)
-
-
-def _strip(y):
-    """배경 한 줄 띠. 경계 윤곽이 어긋나지 않게 위아래 2px를 더 그려 잘라 낸다."""
-    im = _BG.render(480, STRIP + 4, 0, 2 - y, steps=110, start=520, far=1200, shadow=True)
-    return np.array(im)[2:-2]
-
-
-STRIP, _BG = 18, None
-
-
-def strips(m):
-    """넓은 배경은 띠로 나눠 동시에 그린다."""
-    global _BG
-    _BG = m
-    with get_context('fork').Pool() as pool:
-        return Image.fromarray(np.concatenate(pool.map(_strip, range(0, 270, STRIP), 1)))

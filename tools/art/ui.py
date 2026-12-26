@@ -27,11 +27,16 @@ def frame(dark, mid, light, face, hi, lo, thick=4):
     return Image.fromarray(a)
 
 
-def panel():
-    im = frame('#1a0f20', '#a8622a', '#f6bc58', '#33202f', '#4a2f3c', '#24141f')
-    for x in (4, 18):
-        for y in (4, 18):
-            stamp(im, x, y, ['wl', 'ld'], {'w': '#fff6c0', 'l': '#ffd76c', 'd': '#8a4a1e'})
+PANELS = {   # 테 3색, 안쪽 바탕, 밝은 선, 어두운 선 / 글자, 강조 글자
+    'day': (('#5a3426', '#c98a4a', '#f8d490', '#fff4d8', '#fffdf2', '#e6cfa4'), '#5a3426', '#d2502e'),
+    'pastel': (('#7a4a66', '#f0a0b4', '#ffd8dc', '#fff6f2', '#ffffff', '#f0d4d8'), '#7a4a66', '#e0587c'),
+    'evening': (('#2c1a2a', '#a8622a', '#f0b858', '#4a3040', '#5c3e4e', '#38222f'), '#ffe7b0', '#ffa868'),
+    'beach': (('#2a4a5c', '#f4f0e0', '#ffffff', '#2f86a4', '#46a0ba', '#226c8a'), '#fffbe8', '#ffe27a'),
+}
+
+
+def panel(theme='evening'):
+    im = frame(*PANELS[theme][0])
     return im
 
 

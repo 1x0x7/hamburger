@@ -1,7 +1,8 @@
-"""480×270 전체 화면 목업. 실행: python3 tools/art/mockup.py  (결과: tools/art/preview.png)
+"""480×270 전체 화면 목업 4안. 배치와 그림체는 같고 분위기만 다르다.
 
-빛은 두 장의 덮개로 낸다: light(곱하기) → glow(더하기 계열 screen). UI는 그 위에 올린다.
+실행: python3 tools/art/mockup.py [day pastel evening beach]  → tools/art/preview_a~d.png
 """
+import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -9,6 +10,7 @@ import props as pr
 import ui
 from critters import CAST
 from engine import C, S
+from scenes import LANTERNS, ZW, scene
 
 HERE = Path(__file__).resolve().parent
 W, H = 480, 270
@@ -23,43 +25,24 @@ def nine(im, w, h, b=8):
     return out
 
 
-def glows():
-    """(x, y, 반경x, 반경y, 색, 세기)"""
-    warm = (255, 178, 92)
-    out = [(x, pr.ZW * float(S) + 8 * float(S) - y * float(C), 96, 84, warm, .95) for x, y in pr.LANTERNS]
-    out += [(214, 212, 118, 78, (255, 206, 140), 1.0),     # 조립대 위 등
-            (64, 226, 96, 62, (255, 168, 104), .85),        # 패티 색이 보이게 옅게
-            (66, 172, 90, 50, (255, 190, 130), .5),        # 그릴 불빛
-            (186, 104, 70, 60, (255, 214, 160), .75),      # 응대 손님
-            (376, 212, 130, 84, (255, 200, 140), .95),
-            (340, 104, 170, 60, (255, 190, 130), .6),
-            (236, 40, 80, 60, (92, 140, 220), .55), (424, 40, 34, 40, (92, 140, 220), .4)]
-    return out
-
-
-def lightmap():
+def soft_light(scr, theme):
+    """아주 옅은 빛 한 겹. 어둡게 누르지 않고 색만 살짝 물들인다."""
     y, x = np.mgrid[0:H, 0:W].astype(float)
-    a = np.zeros((H, W, 3)) + np.array([116, 98, 148])
-    for gx, gy, rx, ry, c, k in glows():
-        d = np.hypot((x - gx) / rx, (y - gy) / ry)
-        f = np.clip(1 - d, 0, 1) ** 1.25 * k
-        f = np.round(f * 14) / 14        # 도트에 어울리게 단계로
-        a += f[..., None] * np.array(c) * .95
-    return np.clip(a, 0, 255)
+    a = np.array(scr).astype(float)
+    if theme == 'evening':
+        a[..., :3] *= np.array([.97, .93, .97])
+        for lx, ly in LANTERNS:
+            f = np.clip(1 - np.hypot(x - lx, y - (ZW * float(S) + 5 - ly * float(C))) / 52, 0, 1)
+            f = (np.ceil(f * 3) / 3)[..., None] * .16      # 3단계의 은은한 등불
+            a[..., :3] = a[..., :3] * (1 - f) + np.array([255, 206, 130]) * f
+    if theme == 'day':                                     # 창으로 든 햇살
+        for x0 in (190, 232, 274):
+            q = (y > 80) & (y < 135) & (np.abs(x - x0 - (y - 80) * .5) < 15)
+            a[q, :3] = a[q, :3] * .86 + np.array([255, 250, 214]) * .14
+    return Image.fromarray(a.astype(np.uint8))
 
 
-def bloom():
-    y, x = np.mgrid[0:H, 0:W].astype(float)
-    a = np.zeros((H, W, 3))
-    L = [(lx, pr.ZW * float(S) + 5 - (ly + 1) * float(C), 34, (255, 150, 60), .62) for lx, ly in pr.LANTERNS]
-    L += [(34, 226, 38, (255, 90, 30), .16), (92, 226, 38, (255, 90, 30), .16), (33, 170, 20, (255, 110, 40), .22)]
-    for gx, gy, r, c, k in L:
-        f = np.clip(1 - np.hypot(x - gx, y - gy) / r, 0, 1) ** 2 * k
-        a += (np.round(f * 16) / 16)[..., None] * np.array(c)
-    return np.clip(a, 0, 255)
-
-
-def shade(scr, x, y, rx, ry, k=.42):
+def shade(scr, x, y, rx, ry, k=.17):
     a = np.array(scr).astype(float)
     yy, xx = np.mgrid[0:H, 0:W]
     m = ((xx + .5 - x) / rx) ** 2 + ((yy + .5 - y) / ry) ** 2 <= 1
@@ -86,8 +69,8 @@ def pr_rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
 
-def main():
-    scr = pr.shop()
+def draw(theme):
+    scr = soft_light(scene(theme), theme)
 
     def put(im, x, y):
         scr.alpha_composite(im, (x, y))
@@ -132,24 +115,18 @@ def main():
     scr.alpha_composite(pr.drink(), (426, 178))
     scr.alpha_composite(pr.cup(False), (434, 200))
 
-    # 조명
-    a = np.array(scr).astype(float)
-    a[..., :3] = a[..., :3] * lightmap() / 255
-    b = bloom()
-    a[..., :3] = 255 - (255 - a[..., :3]) * (255 - b) / 255
-    scr = Image.fromarray(a.astype(np.uint8))
-
     # UI
-    pn, bt = ui.panel(), ui.button()
+    pn, bt = ui.panel(theme), ui.button()
+    ink, hot = ui.PANELS[theme][1:]
     scr.alpha_composite(nine(pn, 104, 26), (3, 3))
-    scr = text(scr, 12, 8, '3일', '#ffe7b0')
-    scr = text(scr, 50, 8, '01:42', '#ff9a5c')
+    scr = text(scr, 12, 8, '3일', ink)
+    scr = text(scr, 50, 8, '01:42', hot)
     scr.alpha_composite(nine(pn, 50, 26), (344, 3))
     scr.alpha_composite(ui.star(), (352, 8))
     scr.alpha_composite(ui.star(), (370, 8))
     scr.alpha_composite(nine(pn, 82, 26), (395, 3))
     scr.alpha_composite(ui.coin(), (402, 8))
-    scr = text(scr, 420, 8, '12,500', '#ffe7b0')
+    scr = text(scr, 420, 8, '12,500', ink)
     # 주문표
     scr = shade(scr, 72, 130, 46, 3, .3)
     scr.alpha_composite(ui.ticket(92, 98), (26, 33))
@@ -161,8 +138,11 @@ def main():
         scr.alpha_composite(ui.heart(i < 4), (150 + i * 14, 58))
     scr.alpha_composite(nine(bt, 64, 26), (184, 239))
     scr = text(scr, 200, 242, '서빙', '#fffbe0', edge='#0f4a48')
-    scr.resize((W * 3, H * 3), Image.NEAREST).save(HERE / 'preview.png')
+    scr.resize((W * 3, H * 3), Image.NEAREST).save(HERE / f'preview_{NAMES[theme]}.png')
 
+
+NAMES = {'day': 'a', 'pastel': 'b', 'evening': 'c', 'beach': 'd'}
 
 if __name__ == '__main__':
-    main()
+    for t in sys.argv[1:] or NAMES:
+        draw(t)
