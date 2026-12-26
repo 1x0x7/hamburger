@@ -32,10 +32,12 @@ export function createPlayView(ctx) {
   const hudDay = zone('hud panel', 3, 3, 104, 26);
   const hudStars = zone('hud panel', 344, 3, 50, 26);
   const hudMoney = zone('hud panel', 395, 3, 82, 26);
+  const closing = zone('closing', 190, 88, 130, 18);
+  closing.textContent = '마감 · 배달 마무리 중';
   const debt = zone('debt', 395, 30, 82, 12);
   const mute = button('', 'mute panel', () => ctx.toggleMute());
   mute.append(el('span'));
-  root.append(place(mute, 313, 3, 30, 26));
+  place(mute, 313, 3, 30, 26); // 시작·정산 화면에서도 눌리게 app.js가 맨 위에 붙인다
 
   const queue = zone('queue', 0, 56, 480, 80);
   const orderBox = zone('order-window panel', 3, 31, 118, 104);
@@ -51,7 +53,7 @@ export function createPlayView(ctx) {
   const toaster = zone('toaster', 8, 148, 50, 46);
   toaster.dataset.drop = 'toaster';
   toaster.dataset.drag = 'toaster';
-  const toasted = zone('toasted', 54, 145, 46, 50);
+  const toasted = zone('toasted', 54, 131, 46, 64);
   shade(112, 183, 14, 6);
   const trash = zone('trash', 94, 154, 40, 40);
   trash.dataset.drop = 'trash';
@@ -69,8 +71,8 @@ export function createPlayView(ctx) {
   const mainBtn = button('담기', 'btn main-btn', () => {
     const s = ctx.state();
     if (s.assembly.length) return act('plate', {}, 'drop');
-    const target = openOrder === 'delivery' ? s.delivery : s.queue[0];
-    if (target) serve(target.order.id);
+    if (s.queue[0]) return serve(s.queue[0].order.id);
+    toast(s.delivery?.accepted ? '배달 창의 배달을 눌러 주세요' : '손님이 없어요');
   });
   root.append(place(mainBtn, 184, 236, 64, 32));
 
@@ -215,12 +217,15 @@ export function createPlayView(ctx) {
     // 접시 자리도 작업대 위다. 재료를 놓으면 조립대로 본다.
     if (to === 'tray' && !['stack', 'drink'].includes(p.kind)) to = 'assembly';
     if (p.kind === 'toaster') {
-      if (to === 'assembly' && ctx.state().toaster.status === 'ready') tap(p);
+      if (ctx.state().toaster.status !== 'ready') return;
+      if (to === 'assembly') tap(p);
+      if (to === 'trash') act('trash', { target: 'toaster' }, 'drop');
       return;
     }
     if (p.kind === 'patty' && to === 'slot') return placePatty(+arg, p.id);
     if (p.kind === 'grill' && to === 'assembly') return act('grillTake', { slot: p.slot }, 'drop');
     if (p.kind === 'grill' && to === 'trash') return act('grillDiscard', { slot: p.slot }, 'drop');
+    if (p.kind === 'toasted' && to === 'trash') return act('trash', { target: 'toaster' }, 'drop');
     if (p.kind === 'ing' && to === 'toaster' && BREAD.includes(p.id)) return act('toastStart', {}, 'click');
     if ((p.kind === 'ing' || p.kind === 'toasted') && to === 'assembly') return tap(p);
     if (p.kind === 'stack' && to === 'tray') return act('plate', {}, 'drop');
@@ -308,7 +313,7 @@ export function createPlayView(ctx) {
             ctx.play('click');
           });
         }
-        place(node, QUEUE_X[i], 0, 64, 78);
+        place(node, QUEUE_X[i], 0, i === 0 ? 74 : 64, 78); // 맨 앞은 하트 다섯 개 너비
         return node;
       }));
     s.queue.forEach((c, i) => {
@@ -361,11 +366,11 @@ export function createPlayView(ctx) {
       const text = el('div', 'delivery-text');
       text.append(el('b'), el('span', '', `${d.order.items.length}개`), el('span', '', won(d.order.price)));
       if (d.accepted) {
-        return [text, button('주문 보기', 'btn', () => {
+        return [text, button('주문', 'btn gray', () => {
           openOrder = openOrder === 'delivery' ? null : 'delivery';
           openId = d.id;
           page = 0;
-        })];
+        }), button('배달', 'btn', () => serve(d.order.id))];
       }
       return [
         text,
@@ -466,7 +471,7 @@ export function createPlayView(ctx) {
     const ready = t.status === 'ready' ? [t.top && 'bun_top', t.bottom && 'bun_bottom'].filter(Boolean) : [];
     toasted.hidden = !ready.length;
     update(toasted, ready, () => ready.map((id) => {
-      const bun = el('div', 'toasted-bun');
+      const bun = el('div', `toasted-bun ${id}`);
       bun.dataset.drag = `toasted:${id}`;
       bun.append(ing(id, true));
       return bun;
@@ -487,9 +492,9 @@ export function createPlayView(ctx) {
       stack.dataset.drag = 'stack';
       return stack;
     });
-    const label = s.assembly.length ? '담기' : '서빙';
+    const label = ctx.guide ?? (s.assembly.length ? '담기' : '서빙');
     if (mainBtn.textContent !== label) mainBtn.textContent = label;
-    mainBtn.disabled = !s.assembly.length && !s.tray.length;
+    mainBtn.disabled = !ctx.guide && !s.assembly.length && !s.tray.length;
   }
 
   function trayPicture(item) {
@@ -559,6 +564,7 @@ export function createPlayView(ctx) {
     update(hudMoney, s.money, () => [
       sprite('ui/coin.png', { w: 16, h: 16, bg: '#f7c23c' }), el('span', '', Math.round(s.money).toLocaleString('ko-KR')),
     ]);
+    closing.hidden = !(over && !s.queue.length && s.delivery?.accepted);
     debt.hidden = !(s.debt > 0);
     if (!debt.hidden) update(debt, s.debt, () => el('span', '', `외상 ${won(s.debt)}`));
     mute.classList.toggle('off', ctx.muted());
@@ -568,6 +574,7 @@ export function createPlayView(ctx) {
 
   return {
     root,
+    mute,
     payload,
     tap,
     drop,

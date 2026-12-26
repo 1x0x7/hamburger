@@ -1,5 +1,5 @@
 // 영업 전, 정산, 상점, 트럭 도착 화면.
-import { el, button, update, won, stars } from './dom.js';
+import { el, button, update, won, minus, stars } from './dom.js';
 import { sprite, color } from './sprites.js';
 import { BALANCE } from '../data/balance.js';
 
@@ -42,8 +42,8 @@ export function createScreens(ctx) {
     row('떠난 손님', `${r.left}명`);
     row('매출', won(r.sales));
     row('팁', won(r.tips));
-    row('환불', `-${won(r.refunds)}`);
-    row('외상 갚음', `-${won(r.debtPaid)}`);
+    row('환불', minus(r.refunds));
+    row('외상 갚음', minus(r.debtPaid));
     row('남은 돈', won(s.money));
     return box([
       el('h2', '', `${s.day}일차 정산`),
@@ -54,8 +54,8 @@ export function createScreens(ctx) {
 
   // 원래 크기로만 그려 도트 굵기를 맞춘다. 큰 그림은 칸에 맞게 잘라 보여준다.
   function shopIcon({ id, type }) {
-    const crop = (path, w, h) => {
-      const node = el('span', 'icon');
+    const crop = (path, w, h, cls = '') => {
+      const node = el('span', `icon ${cls}`);
       node.append(sprite(path, { w, h, bg: color(id) }));
       return node;
     };
@@ -65,7 +65,7 @@ export function createScreens(ctx) {
     if (type === 'side') return sprite(`side/${id}.png`, { w: 48, h: 32, bg: color(id) });
     if (id.startsWith('patty_')) return sprite(`patty/${id}_raw.png`, { w: 48, h: 32, bg: color('raw') });
     if (type === 'ingredient') return sprite(`ing/${id}.png`, { w: 48, h: 32, bg: color(id) });
-    return id === 'decor_sign' ? crop(`decor/${id}.png`, 64, 24) : crop(`decor/${id}.png`, 24, 40);
+    return id === 'decor_sign' ? crop(`decor/${id}.png`, 64, 24, 'wide') : crop(`decor/${id}.png`, 24, 40);
   }
 
   function shopCard(s, item) {

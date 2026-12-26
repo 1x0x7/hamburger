@@ -73,7 +73,7 @@ game.serialize();       // 저장 데이터
 | `addIngredient{id,toasted?}` | open | 조립대 맨 위에 올림. `toasted:true`는 토스터의 구운 빵을 꺼냄 |
 | `drinkStart{id}` `drinkTake` | open | 디스펜서 1칸. 가득 차면 `drinkTake`로 tray에 |
 | `plate` | open | 조립대의 버거를 tray로 (tray 최대 6) |
-| `trash{target,index?}` | open | `target`: `assembly` 또는 `tray` |
+| `trash{target,index?}` | open | `target`: `assembly`, `tray`, `toaster`(남은 구운 빵 버리기) |
 | `serve{orderId}` (`orderId`는 `order.id`) | open | tray에서 주문에 맞는 것을 꺼내 채점 |
 | `dismiss` | open | 응대 중 손님을 그냥 보냄(평판 감소) |
 | `acceptDelivery` `declineDelivery` | open | |
@@ -113,8 +113,8 @@ game.serialize();       // 저장 데이터
 
 ## 규칙 보충
 - 채점·환불·추가·빼기는 README를 따른다.
-- 영업 시간이 끝나면 새 손님·배달이 없고 하트가 줄지 않는다. 남은 손님을 모두 보내면 `closed`.
-- 배달은 손님 응대와 동시에 진행. 놓치거나 거절해도 불이익 없음. 틀리면 일부 환불만(평판 감소 없음). `closed`가 될 때 남은 배달은 `expired`.
+- 영업 시간이 끝나면 새 손님·배달이 없고 하트가 줄지 않는다. 남은 손님을 모두 보내고 수락한 배달이 없으면 `closed`. 수락한 배달이 남아 있으면 배달이 끝날 때(완료·틀림·시간 초과)까지 `open`을 유지하고, 그동안 조리할 수 있다.
+- 배달은 손님 응대와 동시에 진행. 놓치거나 거절해도 불이익 없음. 틀리면 일부 환불만(평판 감소 없음). 영업 시간이 끝나면 수락하지 않은 배달 제안은 `expired`.
 - 빵·패티·토핑·소스·음료 모두 재고를 쓴다. `toastStart` 때 위·아래 빵이 1개씩 줄고, 토스터에 빵이 남아 있으면 `slot_busy`.
 - `보통`일 때 UI는 `mistakes`에 맞는 실망 대사를 말풍선으로 보여준다. 대사는 `js/data/names.js`(로직)에 둔다.
 - 외상: `startDay` 때 기본 버거 10인분이 안 되고 돈도 모자라면 채워 주고 `debt`에 더한다. 매출에서 먼저 갚는다.
