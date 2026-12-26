@@ -1,9 +1,9 @@
 // 아직 없는 그림을 대신하는 임시 도트. 아트 파일이 들어오면 쓰이지 않는다.
-import { canvas, lighter, darker } from './pixels.js';
+import { canvas, darker } from './pixels.js';
 
 const cache = new Map();
 
-// 납작하게 칠한 모양에 외곽선과 위쪽 빛·아래쪽 그늘을 넣는다.
+// 납작하게 칠한 모양에 외곽선과 아래쪽 그늘 한 단계를 넣는다.
 function finish({ node, g, dot, w, h }) {
   const { data } = g.getImageData(0, 0, w, h);
   const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && data[(y * w + x) * 4 + 3] > 0;
@@ -13,9 +13,8 @@ function finish({ node, g, dot, w, h }) {
       if (!solid(x, y)) continue;
       const c = hex(x, y);
       const edge = !solid(x - 1, y) || !solid(x + 1, y) || !solid(x, y - 1) || !solid(x, y + 1);
-      if (edge) dot(x, y, darker(c, 0.6));
-      else if (!solid(x, y - 2) || !solid(x - 2, y)) dot(x, y, lighter(c, 0.45));
-      else if (!solid(x, y + 2) || !solid(x, y + 3)) dot(x, y, darker(c, 0.3));
+      if (edge) dot(x, y, darker(c, 0.55));
+      else if (!solid(x, y + 2)) dot(x, y, darker(c, 0.15));
     }
   }
   return node;

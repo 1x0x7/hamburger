@@ -20,7 +20,6 @@ export function createPlayView(ctx) {
     return node;
   };
 
-  zone('shade', 0, 18, 480, 74);
   const hud = zone('hud', 0, 0, 480, 18);
   const hudText = el('div', 'hud-text');
   const mute = button('', 'mute', () => ctx.toggleMute());

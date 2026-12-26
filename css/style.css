@@ -9,13 +9,13 @@
   --body: 10px/12px Galmuri9, monospace;
   --bold: 700 12px/14px Galmuri11, monospace;
   --title: 700 24px/28px Galmuri11, monospace;
-  --dark: #1c0f16; --cream: #ffeccb; --dim: #c9a689; --gold: #ffd05a; --hot: #ff8a3c;
+  --dark: #2e1b1d; --cream: #ffeccb; --dim: #c9a689; --gold: #ffd05a; --hot: #ff8a3c;
   --ink: #3b1f1a; --ink-dim: #86604a; --good: #2f7030; --bad: #b32a26; --brown: #9a4f14;
 }
 .dark-panel { --ink: #ffeccb; --ink-dim: #c9a689; --good: #8fdc6a; --bad: #ff8f7a; --brown: #ffb45c; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { width: 100%; height: 100%; overflow: hidden; background: #130a10; overscroll-behavior: none; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #2e1f22; overscroll-behavior: none; }
 body {
   font: var(--body); font-synthesis: none; color: var(--cream); -webkit-text-size-adjust: none; text-size-adjust: none;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
@@ -29,7 +29,7 @@ b, h1, h2, h3 { font-weight: 400; }
 }
 #stage {
   position: absolute; width: 480px; height: 270px; overflow: hidden; transform-origin: 0 0;
-  background: #331f26 var(--shop) 0 0 / 480px 270px; box-shadow: 0 0 0 2px var(--dark), 0 0 0 4px #5f3724, 0 0 0 5px var(--dark);
+  background: #4a3234 var(--shop) 0 0 / 480px 270px; box-shadow: 0 0 0 2px var(--dark);
   touch-action: none; image-rendering: pixelated;
 }
 [hidden] { display: none !important; }
@@ -63,7 +63,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 .play { position: absolute; inset: 0; }
 .play > div, .play > button { position: absolute; }
-.play > .shade { z-index: 2; background: var(--shade) 0 0 / 480px 74px; pointer-events: none; image-rendering: pixelated; }
 
 .play > .hud { z-index: 3; --skin: var(--board); --fill: var(--board-fill); }
 .hud-text { position: absolute; left: 4px; top: -3px; display: flex; gap: 12px; align-items: center; height: 18px; }
@@ -75,7 +74,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .mute span { position: absolute; right: 4px; top: 4px; color: var(--cream); }
 
 .customer { position: absolute; display: flex; flex-direction: column; align-items: center; }
-.customer:not(.front) { pointer-events: none; filter: brightness(.78); }
+.customer:not(.front) { pointer-events: none; }
 .face { display: flex; }
 .play > .queue { z-index: 1; } /* 손님 겹침 순서가 주문 창 위로 새지 않게 */
 .hearts { display: flex; flex: none; margin-top: 1px; }
@@ -107,25 +106,25 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .slot > * { position: relative; z-index: 1; }
 .slot::before { /* 석쇠 */
   content: ""; position: absolute; left: 4px; right: 4px; top: 8px; height: 2px; background: #5c6170;
-  box-shadow: 0 1px #17111c, 0 7px #5c6170, 0 8px #17111c, 0 14px #5c6170, 0 15px #17111c, 0 21px #5c6170, 0 22px #17111c;
+  box-shadow: 0 1px #3a3440, 0 7px #5c6170, 0 8px #3a3440, 0 14px #5c6170, 0 15px #3a3440, 0 21px #5c6170, 0 22px #3a3440;
 }
-.slot.on::before { background: #b5452f; box-shadow: 0 1px #17111c, 0 7px #b5452f, 0 8px #17111c, 0 14px #b5452f, 0 15px #17111c, 0 21px #b5452f, 0 22px #17111c; }
+.slot.on::before { background: #b5452f; box-shadow: 0 1px #3a3440, 0 7px #b5452f, 0 8px #3a3440, 0 14px #b5452f, 0 15px #3a3440, 0 21px #b5452f, 0 22px #3a3440; }
 .slot.on::after {
   content: ""; position: absolute; left: 50%; bottom: 0; width: 48px; height: 7px; margin-left: -24px;
   background: var(--fire) 0 0 / 96px 7px; image-rendering: pixelated; animation: fire .5s steps(2) infinite; opacity: .8;
 }
 @keyframes fire { to { background-position-x: -96px; } }
-.slot .hint { font: var(--small); white-space: nowrap; text-shadow: 1px 0 #17111c, -1px 0 #17111c, 0 1px #17111c, 0 -1px #17111c; z-index: 2; }
-.slot:not(.on) .hint { padding: 1px 3px; background: #2a2532; }
+.slot .hint { font: var(--small); white-space: nowrap; text-shadow: 1px 0 #3a3440, -1px 0 #3a3440, 0 1px #3a3440, 0 -1px #3a3440; z-index: 2; }
+.slot:not(.on) .hint { padding: 1px 3px; background: #3a3440; }
 .gauge { position: relative; display: flex; width: 42px; height: 6px; background: var(--dark); outline: 1px solid var(--dark); }
-.gauge i { display: block; height: 100%; border-top: 1px solid #fff6; border-bottom: 1px solid #0004; }
+.gauge i { display: block; height: 100%; }
 .z-raw { background: #d9707a; } .z-good { background: #f2c14e; } .z-perfect { background: #52b85a; } .z-burnt { background: #5a3a30; }
 .gauge s { position: absolute; top: -2px; width: 2px; height: 10px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px var(--dark); }
 
 .bins { display: flex; gap: 2px; }
 .bin { --skin: var(--cell); --fill: var(--cell-fill); flex: 0 1 76px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; font: var(--small); white-space: nowrap; cursor: grab; }
 .bin .spr { margin: -4px 0 -3px; }
-.bin b, .cell b { position: relative; text-shadow: 1px 0 #3a211b, -1px 0 #3a211b, 0 1px #3a211b, 0 -1px #3a211b; }
+.bin b, .cell b { position: relative; text-shadow: 1px 0 #4a2c22, -1px 0 #4a2c22, 0 1px #4a2c22, 0 -1px #4a2c22; }
 .bin.empty, .cell.empty { --skin: var(--cell-empty); --fill: var(--cell-empty-fill); }
 .bin.empty .spr, .cell.empty .spr { filter: brightness(.5); }
 
@@ -133,8 +132,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .toaster { display: flex; align-items: center; gap: 4px; }
 .toaster-body { flex: 1; display: flex; flex-direction: column; gap: 2px; align-items: stretch; text-align: center; padding-right: 2px; }
 .toasted-bun { --skin: var(--cell); --fill: var(--cell-fill); border-width: 2px; display: flex; justify-content: center; align-items: center; height: 25px; cursor: grab; }
-.bar { height: 8px; width: 100%; background: var(--dark); border: 1px solid var(--dark); box-shadow: inset 0 0 0 1px #4a4655; }
-.bar i { display: block; height: 100%; width: 0; background: #52b85a; border-top: 2px solid #a6e07a; border-bottom: 1px solid #2f7030; }
+.bar { height: 8px; width: 100%; background: var(--dark); border: 1px solid var(--dark); }
+.bar i { display: block; height: 100%; width: 0; background: #52b85a; }
 
 .assembly { --skin: var(--board); --fill: var(--board-fill); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; }
 .assembly::before { content: ""; position: absolute; left: 4px; bottom: 2px; width: 84px; height: 14px; background: var(--plate) 0 0 / 84px 14px; image-rendering: pixelated; }
@@ -149,8 +148,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tray-cell { --skin: var(--well); --fill: var(--well-fill); border-width: 1px; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; }
 .tray-cell[data-drag] { --skin: var(--cell); --fill: var(--cell-fill); cursor: grab; }
 .mini { display: flex; flex-direction: column; align-items: center; width: 26px; pointer-events: none; border: 1px solid var(--dark); }
-.mini em { display: block; width: 100%; height: 3px; border-top: 1px solid #fff4; }
-.mini em:first-child { height: 6px; border-top: 2px solid #fff4; }
+.mini em { display: block; width: 100%; height: 3px; }
+.mini em:first-child { height: 6px; }
 .mini em:last-child { height: 4px; }
 
 .trash { --skin: var(--metal); --fill: var(--metal-fill); display: flex; flex-direction: column; align-items: center; justify-content: center; font: var(--small); }
@@ -183,14 +182,14 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 @keyframes pop { from { transform: translateY(6px); } }
 @keyframes leave { 60% { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-50px); } }
 
-.play > .dialog { z-index: 8; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; box-shadow: 0 0 0 480px #10071499; }
+.play > .dialog { z-index: 8; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; box-shadow: 0 0 0 480px #2e1b1d99; }
 .dialog h3 { font: var(--bold); }
 .dialog .btn { min-width: 48px; min-height: 32px; }
 
-.screen { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #100714a8; }
+.screen { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #2e1b1da8; }
 .screen .panel { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 200px; padding: 6px 12px; }
 .screen.ready { justify-content: flex-start; padding-top: 34px; gap: 14px; }
-.sign { --skin: var(--board); --fill: var(--board-fill); position: relative; padding: 10px 26px 11px; font: var(--title); color: var(--gold); text-shadow: 2px 2px 0 var(--dark), 0 2px 0 #b5452f; }
+.sign { --skin: var(--board); --fill: var(--board-fill); position: relative; padding: 10px 26px 11px; font: var(--title); color: var(--gold); text-shadow: 0 2px 0 var(--dark); }
 .sign::before { /* 간판 줄 */
   content: ""; position: absolute; left: 22px; top: -40px; width: 2px; height: 38px; background: #8a5230; box-shadow: 1px 0 var(--dark), -1px 0 var(--dark), 140px 0 #8a5230, 141px 0 var(--dark), 139px 0 var(--dark);
 }
@@ -199,7 +198,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .screen dd { text-align: right; }
 .screen dt:nth-last-of-type(1), .screen dd:nth-last-of-type(1) { padding-top: 4px; border-top: 1px solid var(--ink-dim); color: var(--brown); }
 
-.screen.shop { justify-content: flex-start; gap: 4px; padding: 6px 8px; background: #1f1218 var(--plank) 0 0 / 32px; }
+.screen.shop { justify-content: flex-start; gap: 4px; padding: 6px 8px; background: #2e1f22 var(--plank) 0 0 / 32px; }
 .shop-head, .shop-foot { display: flex; align-items: center; gap: 8px; width: 100%; }
 .shop-head .money { flex: 1; }
 .shop-head .tab { min-width: 60px; min-height: 28px; --skin: var(--btn-gray); --fill: var(--btn-gray-fill); color: #fff3dd; }
@@ -227,7 +226,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 @keyframes drive { from { transform: translateX(480px); } 25%, 75% { transform: translateX(110px); } to { transform: translateX(-270px); } }
 
 .tutorial { position: absolute; inset: 0; z-index: 15; }
-.ring { position: absolute; border: 2px solid var(--gold); box-shadow: 0 0 0 1px var(--dark), 0 0 0 600px #100714a0; pointer-events: none; }
+.ring { position: absolute; border: 2px solid var(--gold); box-shadow: 0 0 0 1px var(--dark), 0 0 0 600px #2e1b1da0; pointer-events: none; }
 .hand { position: absolute; pointer-events: none; animation: bob .7s steps(4) infinite alternate; }
 @keyframes bob { to { transform: translateY(5px); } }
 .tip { position: absolute; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
