@@ -11,6 +11,7 @@
 | 로직 | `js/game/`, `js/data/`, `tests/game/` |
 | 사운드 | `js/sound/` |
 | 통합·QA | 병합, `tests/e2e/`, `docs/bugs.md` |
+| 검토 | `docs/review.md` (문서·코드는 읽기만) |
 
 ## 공통
 - ES 모듈, 외부 라이브러리·CDN 없음, 상대 경로만.
