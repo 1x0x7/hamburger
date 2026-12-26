@@ -208,6 +208,27 @@ def grill():
     return m.render(112, 64, 56, 40)
 
 
+def grill3():
+    """3칸 업그레이드. 폭 134 안에 넣으려고 칸 사이를 좁혔다. 칸 중심 x = 24, 67, 110."""
+    m = Model()
+    body = block(-66, 0, -26, 66, 17, 26, 2)
+    cs = (-43, 0, 43)
+    for c in cs:
+        body = cut(body, block(c - 20.5, 12, -22, c + 20.5, 40, 20, 1))
+    m.add(body, STEEL, [(lambda p: (p[:, 2] > 25) & (p[:, 1] < 13), IRON)])
+    n = noise((3, 3), 2)
+    for c in cs:
+        x0, x1 = c - 20, c + 20
+        m.add(block(x0, 9, -22, x1, 12.4, 20, .1), FIRE, tex=lambda p: n(p[:, 0], p[:, 2]) * .9 - .12, glow=True)
+        for i in range(8):
+            m.add(limb((x0 + 3.2 + i * 4.8, 15.4, -22), (x0 + 3.2 + i * 4.8, 15.4, 20), .95, .95), IRON)
+        m.add(limb((x0, 15, -1), (x1, 15, -1), 1, 1), IRON)
+        for x in (c - 13, c + 13):
+            m.add(ball((x, 7, 26.5), (3.6, 3.6, 2.4)), RED)
+        m.add(block(c - 7, 3, 25, c + 7, 10, 26.6, .5), FIRE, tex=lambda p: -.25 + (p[:, 1] - 3) * -.02 + np.where(p[:, 0] % 4 < 1.2, -.4, 0.2), glow=True)
+    return m.render(134, 64, 67, 40)
+
+
 def toaster():
     m = Model()
     b = block(-19, 3, -11, 19, 25, 11, 6)
