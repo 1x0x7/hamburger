@@ -27,7 +27,7 @@
 - 버거: `basic cheese veggie bulgogi chicken double_cheese bacon_bbq shrimp spicy_egg tower`
 - 사이드: `cola fries cider cheeseball shake`
 - 익힘: `raw good perfect burnt`
-- 손님: `rabbit cat dog bear fox panda tiger sheep hamster`
+- 손님: `rabbit cat dog bear fox panda tiger sheep hamster white_tiger`
 
 ## 그림 (`assets/img/`, 투명 PNG)
 기준 시안: `claude/art`의 3단계 명암 A·C안(c297ab2의 `tools/art/preview_a.png`, `preview_c.png`).
