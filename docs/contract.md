@@ -27,7 +27,7 @@
 - 버거: `basic cheese veggie bulgogi chicken double_cheese bacon_bbq shrimp spicy_egg tower`
 - 사이드: `cola fries cider cheeseball shake`
 - 익힘: `raw good perfect burnt`
-- 손님: `rabbit cat dog bear fox panda tiger sheep hamster`
+- 손님: `rabbit cat dog bear fox panda tiger sheep hamster white_tiger`
 
 ## 그림 (`assets/img/`, 투명 PNG)
 기준 시안: `claude/art`의 3단계 명암 A·C안(c297ab2의 `tools/art/preview_a.png`, `preview_c.png`).
@@ -43,6 +43,7 @@
 | `customer/<손님>_<happy\|wait\|sad\|angry>.png` | 64×64 |
 | `station/grill.png` / `toaster.png` / `drink.png` | 112×64 / 48×48 / 48×64 |
 | `station/counter.png` / `trash.png` / `truck.png` | 96×32 / 32×34 / 96×48 |
+| `station/grill3.png` (그릴 3칸 업그레이드) | 134×64 |
 | `ui/heart.png` `ui/coin.png` `ui/star.png` / `ui/hand.png` | 16×16 / 32×32 |
 | `ui/cup_empty.png` `ui/cup_full.png` | 32×32 |
 | `ui/panel_day.png` `ui/panel_evening.png` `ui/button.png` 9-slice, 테두리 8px | 24×24 |
