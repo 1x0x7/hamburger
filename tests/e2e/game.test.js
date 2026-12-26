@@ -3,7 +3,7 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium, serve, open } from './harness.js';
-import { buildBurger, cookPatties, makeOrder, playDay, pourDrink } from './bot.js';
+import { buildBurger, cookPatties, expected, makeOrder, playDay, pourDrink } from './bot.js';
 import { save, star2 } from './fixtures.js';
 import { MISTAKE_LINES } from '../../js/data/names.js';
 
@@ -96,12 +96,9 @@ for (const profile of ['pc', 'phone']) {
     test('배달 주문: 수락 → 만들기 → 배달 서빙, 거절', async () => {
       const p = await start({ save: star2() });
       await startDay(p);
-      for (let i = 0; i < 100 && !(await p.state()).delivery; i++) {
-        const s = await p.state();
-        if (s.queue.length) await p.tap('.customer.front').then(() => p.page.evaluate(() => window.__game.dispatch({ type: 'dismiss' })));
-        await p.advance(1000);
-      }
+      await waitDelivery(p);
       const { delivery, money, repPoints } = await p.state();
+      const lefts = (await p.events('customerLeft')).length;
       assert.ok(delivery, '배달 제안');
       await shot(p, 'delivery-offer');
       await p.tap('.delivery-box .btn >> nth=0');
@@ -116,24 +113,36 @@ for (const profile of ['pc', 'phone']) {
       const done = await p.state();
       assert.equal(done.delivery, null);
       const served = (await p.events('served')).at(-1);
-      assert.equal(served.result, 'perfect', JSON.stringify({ order: delivery.order, served }));
+      // 패티를 뺀 버거가 섞이면 '좋음'까지다.
+      const noPatty = delivery.order.items.some((i) => i.burger && !expected(i).some((id) => id.startsWith('patty_')));
+      assert.equal(served.result, noPatty ? 'good' : 'perfect', JSON.stringify({ order: delivery.order, served }));
       assert.equal(done.money - money, served.money);
-      assert.ok(done.repPoints >= repPoints);
+      // 만드는 동안 떠난 손님 몫(-3)만 빼면 평판은 줄지 않는다.
+      assert.ok(done.repPoints + ((await p.events('customerLeft')).length - lefts) * 3 >= repPoints);
       assert.equal((await p.events('deliveryEnded')).at(-1).result, 'done');
 
-      // 거절은 불이익이 없다.
-      for (let i = 0; i < 90 && !(await p.state()).delivery; i++) {
-        if ((await p.state()).queue.length) await p.page.evaluate(() => window.__game.dispatch({ type: 'dismiss' }));
-        await p.advance(1000);
-      }
-      const offer = await p.state();
-      if (offer.delivery) {
-        await p.tap('.delivery-box .btn.gray');
+      assert.deepEqual(p.errors, []);
+      await p.close();
+    });
+
+    test('배달 거절·시간 초과는 불이익이 없다', async () => {
+      const p = await start({ save: star2() });
+      await startDay(p);
+      const same = async (act, result) => {
+        await waitDelivery(p);
+        const before = await p.state();
+        const lefts = (await p.events('customerLeft')).length;
+        await act(before);
         const after = await p.state();
         assert.equal(after.delivery, null);
-        assert.equal(after.money, offer.money);
-        assert.equal(after.repPoints, offer.repPoints);
-      }
+        assert.equal((await p.events('deliveryEnded')).at(-1).result, result);
+        assert.equal(after.money, before.money);
+        // 그 사이에 떠난 손님 몫은 뺀다.
+        const left = ((await p.events('customerLeft')).length - lefts) * 3;
+        assert.equal(after.repPoints, before.repPoints - left);
+      };
+      await same(() => p.tap('.delivery-box .btn.gray'), 'declined');
+      await same((s) => p.advance(s.delivery.timeLeft + 200), 'expired');
       assert.deepEqual(p.errors, []);
       await p.close();
     });
@@ -248,6 +257,29 @@ for (const profile of ['pc', 'phone']) {
       await p.close();
     });
 
+    test('긴급 배달(2배 값, 10초)과 외상', async () => {
+      const p = await start({ save: save({ money: 100, stock: {} }) });
+      await startDay(p);
+      let s = await p.state();
+      assert.equal(s.money, 100);
+      assert.equal(s.debt, 7500);
+      assert.equal(s.stock.patty_beef, 10);
+      await p.close();
+
+      const q = await start({ save: save({ money: 50000, stock: { bun_bottom: 15, bun_top: 15 } }) });
+      await startDay(q);
+      await q.tap('[data-drag="patty:patty_beef"]');
+      assert.equal(await q.page.locator('.dialog').isVisible(), true);
+      await q.tap('.dialog .btn >> nth=0');
+      s = await q.state();
+      assert.equal(s.money, 50000 - 500 * 5 * 2);
+      assert.equal(s.incoming[0].qty, 5);
+      await q.advance(10_200);
+      assert.equal((await q.state()).stock.patty_beef, 5);
+      assert.deepEqual(q.errors, []);
+      await q.close();
+    });
+
     test('그릴 3칸 업그레이드: 구매 → 세 칸 굽기 → 유지', async () => {
       const p = await start({ save: star2({ phase: 'closed', summary: { sales: 0, tips: 0, refunds: 0, debtPaid: 0, served: 0, left: 0 } }) });
       await p.tap('.screen .btn.big');
@@ -274,6 +306,11 @@ for (const profile of ['pc', 'phone']) {
       await p.close();
     });
   });
+}
+
+async function waitDelivery(p) {
+  for (let i = 0; i < 100 && !(await p.state()).delivery; i++) await p.advance(1000);
+  assert.ok((await p.state()).delivery, '배달 제안');
 }
 
 const BURGER_FILLINGS = { basic: ['patty_beef', 'sauce_ketchup'], cheese: ['patty_beef', 'cheese', 'sauce_ketchup'] };
