@@ -20,8 +20,7 @@ const fonts = () => Promise.race([
 ]);
 
 async function start() {
-  installPixels();
-  const [sound] = await Promise.all([loadSound(), fonts(), loadOffsets()]);
+  const [sound] = await Promise.all([loadSound(), fonts(), loadOffsets(), installPixels()]);
   const game = createGame({ save: readSave(), random: Math.random });
 
   // 저장은 closed·ready에서만 한다.

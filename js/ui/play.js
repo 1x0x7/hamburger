@@ -36,7 +36,7 @@ export function createPlayView(ctx) {
   root.append(place(mute, 313, 3, 30, 26));
 
   const queue = zone('queue', 0, 56, 480, 80);
-  const orderBox = zone('order-window', 3, 31, 118, 104);
+  const orderBox = zone('order-window panel', 3, 31, 118, 104);
   const deliveryBox = zone('delivery-box panel', 160, 3, 152, 48);
 
   const shade = (x, y, rx, ry) => root.append(shadow(x, y, rx, ry));
@@ -61,7 +61,7 @@ export function createPlayView(ctx) {
   assembly.dataset.drop = 'assembly';
   shade(217, 224, 50, 16);
   fixed('station/counter.png', 168, 202, 96, 32, '#dc9450');
-  const pile = zone('pile', 192, 100, 48, 128);
+  const pile = zone('pile', 192, 101, 48, 128);
   pile.dataset.drop = 'assembly'; // 쌓인 버거 위에 놓아도 조립대다
   const tray = [zone('tray', 147, 158, 32, 108), zone('tray', 252, 158, 32, 108)];
   const mainBtn = button('담기', 'btn main-btn', () => {
@@ -397,7 +397,7 @@ export function createPlayView(ctx) {
         })
         : [place(sprite('station/grill.png', { w: 112, h: 64, bg: '#8494a6' }), 7, 0, 112, 64)];
       return body.concat(s.grill.map((g, i) => {
-        const node = place(el('div', `slot${g ? ' on' : ''}`), wide ? i * 45 - 2 : 14 + i * 51, 4, wide ? 46 : 50, 66);
+        const node = place(el('div', `slot${g ? ' on' : ''}`), wide ? i * 45 - 2 : 13 + i * 51, 4, wide ? 46 : 50, 66);
         node.dataset.drop = `slot:${i}`;
         if (!g) return node;
         node.dataset.drag = `grill:${i}`;

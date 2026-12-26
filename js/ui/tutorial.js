@@ -51,7 +51,8 @@ export function createTutorial(ctx, stage) {
     const r = target.getBoundingClientRect();
     const [x, y, w, h] = [(r.left - base.left) / scale, (r.top - base.top) / scale, r.width / scale, r.height / scale];
     place(ring, x - 2, y - 2, w + 4, h + 4);
-    place(hand, Math.min(448, x + w / 2 - 16), Math.min(238, y + h - 10), 32, 32);
+    // 손끝은 그림의 (8, 1)
+    place(hand, x + w / 2 - 8, Math.min(238, y + h - 10), 32, 32);
     place(card, 130, y > 90 ? 40 : 160, 220, 'auto');
     card.style.height = '';
   }
