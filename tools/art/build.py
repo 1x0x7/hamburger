@@ -40,7 +40,7 @@ def jobs():
     for a in CAST:
         for m in MOODS:
             j[f'customer/{a}_{m}'] = ((64, 64), CAST[a], (m,))
-    for n, s, f in (('grill', (112, 64), pr.grill), ('toaster', (48, 48), pr.toaster), ('drink', (48, 64), pr.drink),
+    for n, s, f in (('grill', (112, 64), pr.grill), ('grill3', (134, 64), pr.grill3), ('toaster', (48, 48), pr.toaster), ('drink', (48, 64), pr.drink),
                     ('counter', (96, 32), pr.board), ('trash', (32, 34), pr.trash), ('truck', (96, 48), pr.truck)):
         j[f'station/{n}'] = (s, f, ())
     for n in ('heart', 'coin', 'star'):
