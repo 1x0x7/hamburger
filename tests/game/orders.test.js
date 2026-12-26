@@ -55,7 +55,7 @@ test('배달 주문: 2~4개, 1.5배', () => {
   }
 });
 
-test('손님 9종과 한글 이름', () => {
-  assert.deepEqual(ANIMALS, ['rabbit', 'cat', 'dog', 'bear', 'fox', 'panda', 'tiger', 'sheep', 'hamster']);
+test('손님 10종과 한글 이름', () => {
+  assert.deepEqual(ANIMALS, ['rabbit', 'cat', 'dog', 'bear', 'fox', 'panda', 'tiger', 'sheep', 'hamster', 'white_tiger']);
   assert.deepEqual(Object.keys(ANIMAL_NAMES), ANIMALS);
 });

@@ -3,7 +3,7 @@ import { BALANCE } from './balance.js';
 export const BUNS = ['bun_bottom', 'bun_top'];
 export const PATTIES = ['patty_beef', 'patty_chicken', 'patty_shrimp'];
 export const ADDABLE = ['cheese', 'lettuce', 'tomato', 'onion', 'pickle'];
-export const ANIMALS = ['rabbit', 'cat', 'dog', 'bear', 'fox', 'panda', 'tiger', 'sheep', 'hamster'];
+export const ANIMALS = ['rabbit', 'cat', 'dog', 'bear', 'fox', 'panda', 'tiger', 'sheep', 'hamster', 'white_tiger'];
 
 // 재료 1개 값
 export const INGREDIENT_PRICE = {
