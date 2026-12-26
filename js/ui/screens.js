@@ -52,21 +52,27 @@ export function createScreens(ctx) {
     ]);
   }
 
-  // 원래 크기로만 그려 도트 굵기를 맞춘다.
+  // 원래 크기로만 그려 도트 굵기를 맞춘다. 큰 그림은 칸에 맞게 잘라 보여준다.
   function shopIcon({ id, type }) {
-    if (type === 'side') return sprite(`side/${id}.png`, { w: 32, h: 32, bg: color(id) });
+    const crop = (path, w, h) => {
+      const node = el('span', 'icon');
+      node.append(sprite(path, { w, h, bg: color(id) }));
+      return node;
+    };
+    if (type === 'menu') return crop(`burger/${id.slice(5)}.png`, 64, 64);
+    if (id === 'machine_drink') return crop('station/drink.png', 48, 64);
+    if (id === 'upgrade_grill') return crop('station/grill.png', 112, 64);
+    if (type === 'side') return sprite(`side/${id}.png`, { w: 48, h: 32, bg: color(id) });
     if (id.startsWith('patty_')) return sprite(`patty/${id}_raw.png`, { w: 48, h: 32, bg: color('raw') });
     if (type === 'ingredient') return sprite(`ing/${id}.png`, { w: 48, h: 32, bg: color(id) });
-    return el('span', 'tag', { machine: '기계', upgrade: '확장', decor: '장식' }[type] ?? '');
+    return el('span', 'tag', '장식');
   }
 
   function shopCard(s, item) {
     const stockable = item.type === 'ingredient' || item.type === 'side';
     const locked = !item.owned && item.starReq > s.stars;
     const card = el('div', `card${locked ? ' locked' : ''}`);
-    const icon = item.type === 'menu'
-      ? sprite('ing/bun_top.png', { w: 48, h: 32, bg: color('bun_top') })
-      : shopIcon(item);
+    const icon = shopIcon(item);
     const info = el('div', 'info');
     info.append(el('b', '', names.shopItem(item)));
     const note = locked ? `★${item.starReq}부터`
@@ -87,7 +93,7 @@ export function createScreens(ctx) {
     for (const [id, label] of [['stock', '재료'], ['store', '가게']]) {
       head.append(button(label, `btn tab${tab === id ? ' on' : ''}`, () => { tab = id; }));
     }
-    const list = el('div', 'shop-list');
+    const list = el('div', `shop-list ${tab}`);
     s.shop
       .filter((it) => (it.type === 'ingredient' || it.type === 'side') === (tab === 'stock'))
       .forEach((it) => list.append(shopCard(s, it)));
