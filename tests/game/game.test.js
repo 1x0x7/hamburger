@@ -351,3 +351,61 @@ test('토스터에 남은 구운 빵 버리기', () => {
   assert.equal(state.assembly.length, 1);
   must(game, { type: 'toastStart' });
 });
+
+// 배달이 제안된 상태에서 영업 시간만 끝낸다. 배달 타이머는 넉넉하게 남긴다.
+function lateDelivery(accept) {
+  for (let seed = 1; seed < 200; seed++) {
+    const ctx = setup({ save: makeSave(STAR2), random: seeded(seed) });
+    must(ctx.game, { type: 'startDay' });
+    // 일찍 온 제안은 거절하고, 끝나기 60초 안에 온 제안을 쓴다.
+    while (ctx.game.getState().timeLeft > 0) {
+      ctx.game.tick(1_000);
+      const state = ctx.game.getState();
+      if (state.delivery && state.timeLeft <= 60_000) break;
+      if (state.delivery) ctx.game.dispatch({ type: 'declineDelivery' });
+    }
+    const { delivery, timeLeft } = ctx.game.getState();
+    if (!timeLeft || !delivery || delivery.timeLeft <= timeLeft + 20_000) continue;
+    if (accept) must(ctx.game, { type: 'acceptDelivery' });
+    ctx.game.tick(timeLeft);
+    while (ctx.game.getState().queue.length) must(ctx.game, { type: 'dismiss' });
+    return { ...ctx, delivery };
+  }
+  throw new Error('늦은 배달이 나오는 seed 없음');
+}
+
+test('영업 종료: 미수락 배달 제안은 expired 되고 closed', () => {
+  const { game, ofType } = lateDelivery(false);
+  assert.equal(ofType('deliveryEnded').at(-1).result, 'expired');
+  assert.equal(game.getState().phase, 'closed');
+});
+
+test('영업 종료: 수락한 배달은 마저 하고 closed', () => {
+  const { game, ofType, delivery } = lateDelivery(true);
+  let state = game.getState();
+  assert.deepEqual([state.phase, state.timeLeft, state.queue], ['open', 0, []]);
+  const offers = ofType('deliveryOffered').length;
+  const arrivals = ofType('customerArrived').length;
+  for (const item of delivery.order.items) {
+    if (item.side) makeDrink(game, item.side);
+    else makeBurger(game, item, expectedFillings);
+  }
+  assert.equal(game.getState().phase, 'open');
+  must(game, { type: 'serve', orderId: delivery.order.id });
+  state = game.getState();
+  assert.equal(state.phase, 'closed');
+  assert.equal(ofType('deliveryEnded').at(-1).result, 'done');
+  assert.equal(ofType('deliveryOffered').length, offers);
+  assert.equal(ofType('customerArrived').length, arrivals);
+  assert.ok(state.summary.sales >= delivery.order.price);
+});
+
+test('영업 종료: 수락한 배달이 시간 초과되면 closed', () => {
+  const { game, ofType } = lateDelivery(true);
+  const left = game.getState().delivery.timeLeft;
+  game.tick(left - 100);
+  assert.equal(game.getState().phase, 'open');
+  game.tick(100);
+  assert.equal(ofType('deliveryEnded').at(-1).result, 'expired');
+  assert.equal(game.getState().phase, 'closed');
+});

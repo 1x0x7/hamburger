@@ -167,8 +167,8 @@ export function createGame({ save = null, random = Math.random } = {}) {
   }
 
   function closeIfDone() {
-    if (s.phase !== 'open' || s.timeLeft > 0 || s.queue.length) return;
-    if (s.delivery) endDelivery('expired');
+    // 영업 시간이 끝나면 미수락 제안은 바로 expired 되므로, 남은 배달은 수락한 것뿐이다.
+    if (s.phase !== 'open' || s.timeLeft > 0 || s.queue.length || s.delivery) return;
     addStock(s.incoming.map(({ id, qty }) => ({ id, qty })));
     s.incoming = [];
     clearStations();
@@ -221,6 +221,8 @@ export function createGame({ save = null, random = Math.random } = {}) {
           nextDelivery -= ms;
           if (nextDelivery <= 0) offerDelivery();
         }
+      } else if (s.delivery && !s.delivery.accepted) {
+        endDelivery('expired');
       }
     }
 
