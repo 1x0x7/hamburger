@@ -12,7 +12,7 @@ export function createScreens(ctx) {
 
   let view = 'summary'; // closed일 때 summary | shop
   let tab = 'stock';
-  const ordered = {}; // 이번에 주문한 수량(표시용, state에는 없음)
+  let ordered = {}; // 내일 올 수량. state에는 없고 저장 데이터의 pending에 있다.
   let truckTimer;
 
   function ready(s) {
@@ -43,20 +43,19 @@ export function createScreens(ctx) {
 
   function shopCard(s, item) {
     const stockable = item.type === 'ingredient' || item.type === 'side';
-    const card = el('div', `card${item.starReq > s.stars ? ' locked' : ''}`);
+    const locked = !item.owned && item.starReq > s.stars;
+    const card = el('div', `card${locked ? ' locked' : ''}`);
     const icon = item.type === 'menu'
       ? sprite(`burger/${item.id.slice(5)}.png`, { w: 24, h: 24, bg: color('bun_top') })
       : sprite(item.type === 'side' ? `side/${item.id}.png` : `ing/${item.id}.png`, { w: 24, h: 12, bg: color(item.id) });
     const info = el('div', 'info');
     info.append(el('b', '', names.shopItem(item)));
-    const note = item.starReq > s.stars ? `★${item.starReq}부터`
-      : stockable ? `${won(item.price)} · 재고 ${s.stock[item.id] ?? 0}${ordered[item.id] ? ` (+${ordered[item.id]})` : ''}`
+    const note = locked ? `★${item.starReq}부터`
+      : stockable ? `개당 ${won(item.price)} · 재고 ${s.stock[item.id] ?? 0}${ordered[item.id] ? ` (+${ordered[item.id]})` : ''}`
       : item.owned ? '' : won(item.price);
     info.append(el('small', '', note));
     card.append(icon, info);
-    const buy = (qty) => {
-      if (act('buy', { id: item.id, qty }, 'coin').ok && stockable) ordered[item.id] = (ordered[item.id] ?? 0) + qty;
-    };
+    const buy = (qty) => act('buy', { id: item.id, qty }, 'coin');
     if (stockable) card.append(button('+5', 'btn', () => buy(5)));
     else if (item.owned) card.append(el('span', 'owned', '보유'));
     else card.append(button('구매', 'btn', () => buy(1)));
@@ -75,7 +74,6 @@ export function createScreens(ctx) {
       .forEach((it) => list.append(shopCard(s, it)));
     const next = button('다음 날 ▶', 'btn big', () => {
       view = 'summary';
-      Object.keys(ordered).forEach((k) => delete ordered[k]);
       act('nextDay', {}, 'click');
     });
     return [head, list, el('p', 'note', '산 재료는 내일 아침 트럭으로 와요'), next];
@@ -103,6 +101,7 @@ export function createScreens(ctx) {
       panel.hidden = !mode;
       if (!mode) { view = 'summary'; return; }
       panel.className = `screen ${mode}`;
+      if (mode === 'shop') ordered = ctx.game.serialize().pending;
       const sig = [mode, tab, s.day, s.money, s.stars, s.summary,
         mode === 'shop' ? [s.stock, s.shop.map((i) => i.owned), ordered] : null];
       const scroll = panel.querySelector('.shop-list')?.scrollTop;

@@ -1,9 +1,7 @@
-// 진입점: 모듈 불러오기, 저장 연결, 프레임 루프.
-import { loadModules } from './ui/loader.js';
+// 진입점: 저장 연결, 프레임 루프.
+import { createGame, SAVE_KEY } from './game/index.js';
+import { loadSound } from './ui/loader.js';
 import { createApp } from './ui/app.js';
-
-const SAVE_KEY = 'hamburger:save';
-const params = new URLSearchParams(location.search);
 
 function readSave() {
   try {
@@ -14,8 +12,8 @@ function readSave() {
 }
 
 async function start() {
-  const mods = await loadModules({ forceMock: params.has('mock') });
-  const game = mods.createGame({ save: readSave(), random: Math.random, params });
+  const sound = await loadSound();
+  const game = createGame({ save: readSave(), random: Math.random });
 
   // 저장은 closed·ready에서만 한다.
   const persist = () => {
@@ -27,7 +25,7 @@ async function start() {
     }
   };
 
-  const app = createApp({ stage: document.getElementById('stage'), game, mods, persist });
+  const app = createApp({ stage: document.getElementById('stage'), game, sound, persist });
 
   let last = performance.now();
   const frame = (now) => {

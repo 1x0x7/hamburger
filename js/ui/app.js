@@ -1,20 +1,20 @@
 // 화면 조립: 배치 확대, 입력 → action, event → 연출·소리.
 import { el, button, place, won } from './dom.js';
 import { setupDrag } from './drag.js';
+import { names } from './names.js';
 import { createPlayView } from './play.js';
 import { createScreens } from './screens.js';
 import { createTutorial } from './tutorial.js';
 
 const REASONS = {
   phase: '지금은 할 수 없어요', no_stock: '재료가 없어요', no_money: '돈이 모자라요', slot_busy: '자리가 차 있어요',
-  slot_empty: '비어 있어요', full: '가득 찼어요', locked: '아직 잠겨 있어요', not_ready: '아직 준비가 덜 됐어요',
+  slot_empty: '비어 있어요', full: '더는 안 돼요', locked: '아직 잠겨 있어요', not_ready: '아직 준비가 덜 됐어요',
 };
 
-export function createApp({ stage, game, mods, persist }) {
-  const { sound, names } = mods;
+export function createApp({ stage, game, sound, persist }) {
   let scale = 1;
   let muted = localStorage.getItem('hamburger:muted') === '1';
-  let audioReady = false;
+  let musicOn = null;
   const loops = new Map(); // 반복음 key -> stop
   sound.setMuted(muted);
 
@@ -27,13 +27,8 @@ export function createApp({ stage, game, mods, persist }) {
   addEventListener('orientationchange', fit);
   fit();
 
-  // 첫 입력 전에는 소리를 내지 않는다.
-  addEventListener('pointerdown', () => {
-    if (audioReady) return;
-    audioReady = true;
-    sound.music(true);
-  }, { capture: true });
-  const play = (id) => (audioReady ? sound.play(id) : undefined);
+  // 첫 입력 전의 소리는 사운드 모듈이 알아서 막는다.
+  const play = (id) => sound.play(id);
 
   const toastLayer = el('div', 'toasts');
   function toast(text) {
@@ -55,7 +50,8 @@ export function createApp({ stage, game, mods, persist }) {
   }
 
   const ctx = {
-    game, mods, names, act, toast, play,
+    game, names, act, toast, play,
+    dismissed: false, // 보내기로 나간 손님인지(대사 구분)
     state: () => game.getState(),
     toggleMute() {
       muted = !muted;
@@ -69,7 +65,6 @@ export function createApp({ stage, game, mods, persist }) {
   const screens = createScreens(ctx);
   const tutorial = createTutorial(ctx, stage);
   stage.append(playView.root, screens.root, tutorial.root, toastLayer);
-  if (mods.isMock) stage.append(el('div', 'mock-badge', 'MOCK'));
 
   setupDrag(stage, {
     getScale: () => scale,
@@ -81,14 +76,17 @@ export function createApp({ stage, game, mods, persist }) {
   game.on((ev) => {
     switch (ev.type) {
       case 'customerArrived': play('click'); break;
-      case 'customerLeft': play('angry'); playView.leave(ev.id, '너무 오래 걸려!', 'angry'); break;
+      case 'customerLeft':
+        play('angry');
+        playView.leave(ev.id, ctx.dismissed ? '다른 가게 갈래…' : '너무 오래 걸려!', 'angry');
+        break;
       case 'pattyStage':
         playView.pattyStage(ev.slot, ev.doneness);
         if (ev.doneness === 'perfect') play('perfect');
         if (ev.doneness === 'burnt') play('burnt');
         break;
       case 'toastDone': play('toast'); break;
-      case 'drinkDone': play('pour'); break;
+      case 'drinkDone': play('drop'); break;
       case 'served': {
         play(ev.result === 'wrong' || ev.result === 'normal' ? 'angry' : 'serve');
         const text = ev.result === 'wrong' || ev.result === 'normal'
@@ -114,7 +112,7 @@ export function createApp({ stage, game, mods, persist }) {
   // 지글지글·따르는 소리는 상태를 보고 켜고 끈다.
   function syncLoops(s) {
     const want = new Set();
-    if (s.phase === 'open' && audioReady && !paused()) {
+    if (s.phase === 'open' && !paused()) {
       s.grill.forEach((g, i) => g && want.add(`sizzle:${i}`));
       if (s.drink && !s.drink.full) want.add('pour:0');
     }
@@ -139,6 +137,10 @@ export function createApp({ stage, game, mods, persist }) {
       screens.render(s);
       tutorial.render(s);
       syncLoops(s);
+      if (musicOn !== (s.phase === 'open')) {
+        musicOn = s.phase === 'open';
+        sound.music(musicOn);
+      }
     },
   };
 }

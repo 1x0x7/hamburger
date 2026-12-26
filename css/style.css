@@ -56,6 +56,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .customer.front { opacity: 1; justify-content: flex-start; }
 .customer:not(.front) { pointer-events: none; }
 .face { display: flex; }
+.play > .queue { z-index: 1; } /* 손님 겹침 순서가 주문 창 위로 새지 않게 */
 .hearts { display: flex; gap: 1px; margin-top: 3px; padding: 1px 2px; background: #fff; border-radius: 6px; }
 .customer.over, .delivery-box.over, .order-window.over { outline: 2px solid #ff7a3d; }
 
@@ -219,7 +220,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 .toasts { position: absolute; left: 0; right: 0; top: 22px; z-index: 18; display: flex; justify-content: center; pointer-events: none; }
 .toast { padding: 3px 10px; background: #2b2233ee; color: #fff; border-radius: 10px; font-weight: 700; }
-.mock-badge { position: absolute; z-index: 30; left: 340px; top: 4px; padding: 0 4px; font-size: 7px; background: #ff7a3d; color: #fff; border-radius: 3px; pointer-events: none; }
 
 #rotate { display: none; }
 @media (orientation: portrait) {

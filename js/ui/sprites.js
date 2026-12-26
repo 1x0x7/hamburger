@@ -9,7 +9,7 @@ const COLORS = {
   cheese: '#f7c531', bacon: '#c0503f', egg: '#fff3c4', lettuce: '#6fbf45', tomato: '#e2483b', onion: '#e8dcf2', pickle: '#8a9a2e',
   sauce_ketchup: '#c9261c', sauce_mayo: '#f6efcf', sauce_mustard: '#dcae0a', sauce_bulgogi: '#6b3418', sauce_bbq: '#7c2414', sauce_chili: '#e0521a',
   cola: '#5a2a1c', cider: '#a8e0d8', fries: '#f2c94c', cheeseball: '#f0a92e', shake: '#f4a9c0',
-  rabbit: '#f4c6cf', cat: '#f2b366', dog: '#c99a6b', bear: '#a9744f', fox: '#ee8444', panda: '#dfe3e8',
+  rabbit: '#f4c6cf', cat: '#f2b366', dog: '#c99a6b', bear: '#a9744f', fox: '#ee8444', panda: '#dfe3e8', tiger: '#f59f2c', sheep: '#e8e4dc', hamster: '#e8b98a',
 };
 
 export const color = (id) => COLORS[id] ?? '#8c8c9a';

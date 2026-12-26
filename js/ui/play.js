@@ -1,7 +1,8 @@
 // 영업 화면: 손님 줄, 주문 창, 조리대, 트레이, 배달.
 import { el, button, place, update, won, clock } from './dom.js';
 import { sprite, color } from './sprites.js';
-import { burgerLook } from './names.js';
+import { BALANCE } from '../data/balance.js';
+import { BURGERS } from '../data/menu.js';
 
 const BREAD = ['bun_bottom', 'bun_top'];
 const PATTIES = ['patty_beef', 'patty_chicken', 'patty_shrimp'];
@@ -11,7 +12,6 @@ const DRINKS = ['cola', 'cider'];
 
 export function createPlayView(ctx) {
   const { names, act, toast } = ctx;
-  const gaugeData = ctx.mods.gauge;
   const root = el('div', 'play');
   const zone = (cls, x, y, w, h) => {
     const node = place(el('div', cls), x, y, w, h);
@@ -27,7 +27,7 @@ export function createPlayView(ctx) {
   hud.append(hudText, mute);
 
   const queue = zone('queue', 0, 18, 370, 80);
-  const orderBox = zone('order-window', 108, 20, 262, 80);
+  const orderBox = zone('order-window', 134, 20, 238, 80);
   const deliveryBox = zone('delivery-box', 374, 34, 102, 62);
 
   const grill = zone('grill', 4, 104, 146, 66);
@@ -79,7 +79,7 @@ export function createPlayView(ctx) {
   }
 
   function burgerPicture(item, size) {
-    const look = burgerLook[item.burger] ?? [];
+    const look = BURGERS[item.burger]?.fillings ?? [];
     const file = `burger/${item.burger}${item.toasted ? '_toasted' : ''}.png`;
     const node = sprite(file, { w: size, h: size, bg: 'transparent', cls: 'burger-pic' });
     const bun = color(item.toasted ? 'toasted' : 'bun_top');
@@ -101,9 +101,9 @@ export function createPlayView(ctx) {
     const text = el('div', 'order-text');
     text.append(el('b', '', names.burger(item.burger)));
     const noBun = item.remove.includes('bun');
-    if (!noBun) text.append(el('span', item.toasted ? 'toasted' : '', item.toasted ? '빵 구움' : '빵 안 구움'));
-    item.add.forEach((id) => text.append(el('span', 'add', `${names.name(id)} 추가`)));
-    item.remove.forEach((id) => text.append(el('span', 'remove', `${names.name(id)} 빼기`)));
+    if (!noBun) text.append(el('span', item.toasted ? 'toasted' : '', names.bread(item.toasted)));
+    item.add.forEach((id) => text.append(el('span', 'add', names.add(id))));
+    item.remove.forEach((id) => text.append(el('span', 'remove', names.remove(id))));
     node.append(burgerPicture(item, 48), text);
     return node;
   }
@@ -178,7 +178,7 @@ export function createPlayView(ctx) {
     if (p.kind === 'tray' && to === 'trash') return act('trash', { target: 'tray', index: p.index }, 'drop');
     if (p.kind === 'tray' && to === 'serve') {
       const s = ctx.state();
-      const id = arg === 'delivery' ? s.delivery?.id : s.queue[0]?.id;
+      const id = arg === 'delivery' ? s.delivery?.order.id : s.queue[0]?.order.id;
       if (id !== undefined) return serve(id);
     }
     if (p.kind === 'drink' && to === 'tray' && ctx.state().drink?.full) return act('drinkTake', {}, 'drop');
@@ -191,12 +191,12 @@ export function createPlayView(ctx) {
     const row = el('div', 'row');
     for (const qty of [5, 10]) {
       row.append(button(`${qty}개`, 'btn', () => {
-        if (act('emergencyBuy', { id, qty }, 'coin').ok) toast(`${names.name(id)} ${qty}개, 10초 뒤 도착`);
+        if (act('emergencyBuy', { id, qty }, 'coin').ok) toast(`${names.name(id)} ${qty}개, ${BALANCE.emergency.delay / 1000}초 뒤 도착`);
         closeDialog();
       }));
     }
     row.append(button('취소', 'btn gray', closeDialog));
-    dialog.replaceChildren(el('h3', '', `${names.name(id)} 긴급 배달`), el('p', '', '10초 뒤 도착 · 값 2배'), row);
+    dialog.replaceChildren(el('h3', '', `${names.name(id)} 긴급 배달`), el('p', '', `${BALANCE.emergency.delay / 1000}초 뒤 도착 · 값 ${BALANCE.emergency.priceRate}배`), row);
   }
   function closeDialog() {
     buying = null;
@@ -215,8 +215,8 @@ export function createPlayView(ctx) {
 
   function leaver(animal, mood) {
     const node = el('div', 'leaver');
-    node.append(sprite(`customer/${animal}_${mood}.png`, { w: 48, h: 48, bg: color(animal), label: names.name(animal) }));
-    place(node, 6, 42, 48, 48);
+    node.append(sprite(`customer/${animal}_${mood}.png`, { w: 64, h: 64, bg: color(animal), label: names.name(animal) }));
+    place(node, 2, 20, 64, 64);
     bubbles.append(node);
     setTimeout(() => node.remove(), 1600);
   }
@@ -245,6 +245,7 @@ export function createPlayView(ctx) {
     update(queue, s.queue.map((c) => c.id), () =>
       s.queue.map((c, i) => {
         animals.set(c.id, c.animal);
+        animals.set(c.order.id, c.animal);
         const node = el('button', `customer${i === 0 ? ' front' : ''}`);
         node.type = 'button';
         node.append(el('span', 'face'));
@@ -257,7 +258,8 @@ export function createPlayView(ctx) {
             ctx.play('click');
           });
         }
-        place(node, i === 0 ? 54 : 64 + i * 50, i === 0 ? 8 : 16, 48, 66);
+        place(node, i === 0 ? 66 : 132 + (i - 1) * 44, i === 0 ? 1 : 13, 64, 79);
+        node.style.zIndex = String(10 - i);
         return node;
       }));
     s.queue.forEach((c, i) => {
@@ -265,7 +267,7 @@ export function createPlayView(ctx) {
       const ratio = c.patience / c.patienceMax;
       const mood = i > 0 ? 'wait' : ratio > 0.6 ? 'happy' : ratio > 0.3 ? 'wait' : 'angry';
       update(node.querySelector('.face'), mood, () =>
-        sprite(`customer/${c.animal}_${mood}.png`, { w: 48, h: 48, bg: color(c.animal), label: names.name(c.animal) }));
+        sprite(`customer/${c.animal}_${mood}.png`, { w: 64, h: 64, bg: color(c.animal), label: names.name(c.animal) }));
       if (i > 0) return;
       const full = Math.ceil(ratio * 5);
       update(node.querySelector('.hearts'), full, () =>
@@ -284,9 +286,13 @@ export function createPlayView(ctx) {
       const items = el('div', 'order-items');
       target.order.items.forEach((item) => items.append(itemLine(item)));
       const actions = el('div', 'order-actions');
-      actions.append(button(openOrder === 'delivery' ? '배달하기' : '서빙', 'btn', () => serve(target.id)));
+      actions.append(button(openOrder === 'delivery' ? '배달하기' : '서빙', 'btn', () => serve(target.order.id)));
       if (openOrder === 'customer') {
-        actions.append(button('보내기', 'btn gray', () => act('dismiss', {}, 'click')));
+        actions.append(button('보내기', 'btn gray', () => {
+          ctx.dismissed = true;
+          act('dismiss', {}, 'click');
+          ctx.dismissed = false;
+        }));
       }
       actions.append(button('닫기', 'btn gray', () => { openOrder = null; }));
       return [items, el('div', 'price', won(target.order.price)), actions];
@@ -318,7 +324,7 @@ export function createPlayView(ctx) {
       }
       return [title, info, row];
     });
-    deliveryBox.querySelector('b').textContent = d.accepted ? `배달 ${clock(d.timeLeft)}` : '배달 주문!';
+    deliveryBox.querySelector('b').textContent = `${d.accepted ? '배달' : '배달 주문!'} ${clock(d.timeLeft)}`;
   }
 
   function renderGrill(s) {
@@ -329,7 +335,8 @@ export function createPlayView(ctx) {
         sides[i] = side;
       }
     });
-    const total = (gaugeData.stages[3] ?? 9000) + 2000;
+    // 마지막 '탐' 구간은 끝이 없어 2초만큼 그린다.
+    const total = BALANCE.pattyStages.at(-2)[0] + 2000;
     update(grill, s.grill.map((g, i) => g && [g.patty, g.side, pattyDone[i], g.sides]).concat(s.grill.length), () =>
       s.grill.map((g, i) => {
         const node = el('div', 'slot');
@@ -343,13 +350,13 @@ export function createPlayView(ctx) {
         const patty = sprite(`patty/${g.patty}_${done}.png`, { w: 42, h: 22, bg: color(done), label: names.name(done), cls: 'patty' });
         const gauge = el('div', 'gauge');
         let prev = 0;
-        ['raw', 'good', 'perfect', 'good', 'burnt'].forEach((stage, n) => {
-          const end = gaugeData.stages[n] ?? total;
+        for (const [until, stage] of BALANCE.pattyStages) {
+          const end = Math.min(until, total);
           const part = el('i', `z-${stage}`);
           part.style.width = `${((end - prev) / total) * 100}%`;
           prev = end;
           gauge.append(part);
-        });
+        }
         gauge.append(el('s'));
         const label = g.side === 0 ? '터치: 뒤집기' : `앞 ${names.name(g.sides[0])} · 끌기`;
         node.append(patty, gauge, el('span', 'hint', label));
@@ -364,15 +371,20 @@ export function createPlayView(ctx) {
   const unlocked = (s, id) => (s.stock[id] ?? 0) > 0 || s.shop.some((it) => it.id === id && it.owned);
   const owns = (s, id) => s.shop.some((it) => it.id === id && it.owned);
 
+  const incomingText = (s, id) => {
+    const list = s.incoming.filter((e) => e.id === id);
+    return list.length ? `${Math.ceil(Math.min(...list.map((e) => e.timeLeft)) / 1000)}초` : '';
+  };
+
   function renderBins(s) {
     const list = PATTIES.filter((id) => unlocked(s, id));
-    update(bins, list.map((id) => [id, s.stock[id]]), () =>
+    update(bins, list.map((id) => [id, s.stock[id], incomingText(s, id)]), () =>
       list.map((id) => {
         const node = el('div', `bin${s.stock[id] > 0 ? '' : ' empty'}`);
         node.dataset.drag = `patty:${id}`;
         node.append(
           sprite(`patty/${id}_raw.png`, { w: 32, h: 14, bg: color('raw') }),
-          el('b', '', s.stock[id] > 0 ? `${names.name(id)} ${s.stock[id]}` : '긴급 주문'),
+          el('b', '', s.stock[id] > 0 ? `${names.name(id)} ${s.stock[id]}` : incomingText(s, id) || '긴급 주문'),
         );
         return node;
       }));
@@ -401,7 +413,7 @@ export function createPlayView(ctx) {
       return [pic, body];
     });
     const bar = toaster.querySelector('.bar i');
-    if (bar) bar.style.width = `${Math.min(100, (t.progress / gaugeData.toastMs) * 100)}%`;
+    if (bar) bar.style.width = `${Math.min(100, (t.progress / BALANCE.toastTime) * 100)}%`;
   }
 
   function stackNode() {
@@ -457,7 +469,7 @@ export function createPlayView(ctx) {
 
   function renderShelf(s) {
     const list = ADDABLE.filter((id) => unlocked(s, id));
-    update(shelf, list.map((id) => [id, s.stock[id] ?? 0]), () =>
+    update(shelf, list.map((id) => [id, s.stock[id] ?? 0, incomingText(s, id)]), () =>
       list.map((id) => {
         const n = s.stock[id] ?? 0;
         const node = el('div', `cell${n > 0 ? '' : ' empty'}`);
@@ -465,7 +477,7 @@ export function createPlayView(ctx) {
         node.append(
           sprite(`ing/${id}.png`, { w: 30, h: 10, bg: color(id) }),
           el('b', '', names.name(id).replace(' 소스', '')),
-          el('small', '', n > 0 ? String(n) : '긴급'),
+          el('small', '', incomingText(s, id) || (n > 0 ? String(n) : '긴급')),
         );
         return node;
       }));
@@ -494,7 +506,7 @@ export function createPlayView(ctx) {
       return [machine, ...nodes];
     });
     const bar = drinks.querySelector('.bar i');
-    if (bar && s.drink) bar.style.width = `${Math.min(100, (s.drink.progress / gaugeData.drinkMs) * 100)}%`;
+    if (bar && s.drink) bar.style.width = `${Math.min(100, (s.drink.progress / BALANCE.drinkTime) * 100)}%`;
   }
 
   function renderHud(s) {
