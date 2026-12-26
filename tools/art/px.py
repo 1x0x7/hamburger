@@ -69,10 +69,43 @@ class Px:
         if line:
             self.fill(edge(m), line)
 
-    def ink(self, m, c, line):
-        """낙서풍 면: 단색 + 1px 외곽선."""
-        self.fill(m, c)
-        self.fill(edge(m), line)
+    def light(self, m, fur=0.0, seed=0):
+        """마스크를 둥근 덩어리로 보고 왼쪽 위 빛의 세기(대략 -0.7~1)를 구한다. fur는 털 질감의 세기."""
+        ys, xs = np.nonzero(m)
+        cx, cy = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2
+        rx, ry = (xs.max() - xs.min()) / 2 + 1, (ys.max() - ys.min()) / 2 + 1
+        nx, ny = (self.xx - cx) / rx, (self.yy - cy) / ry
+        k = np.sqrt(np.maximum(nx ** 2 + ny ** 2, 1e-6))
+        s = np.where(k > 1, 1 / k, 1)
+        nx, ny = nx * s, ny * s
+        nz = np.sqrt(np.clip(1 - nx ** 2 - ny ** 2, 0, 1))
+        lum = -.38 * nx - .62 * ny + .69 * nz
+        if fur:  # 세로로 2px 이어지는 짧은 털 결
+            r = np.random.default_rng(seed).random((self.h + 2, self.w))
+            n = (r[:self.h] + r[1:self.h + 1]) / 2 - .5
+            lum = lum + n * fur
+        return lum
+
+    def tone(self, m, lum, ramp):
+        """ramp = 외곽선, 깊은 그늘, 그늘, 바탕, 밝음, 하이라이트"""
+        for lo, hi, c in zip((-9, .08, .40, .80, .955), (.08, .40, .80, .955, 9), ramp[1:]):
+            self.fill(m & (lum >= lo) & (lum < hi), c)
+
+    def solid(self, m, ramp, fur=0.0, seed=0, line=True):
+        """명암을 넣은 덩어리 + 같은 색 계열의 진한 외곽선. 빛의 세기를 돌려준다."""
+        lum = self.light(m, fur, seed)
+        self.tone(m, lum, ramp)
+        if line:
+            self.fill(edge(m), ramp[0])
+        return lum
+
+    def darker(self, m, ramps):
+        """드리운 그림자: 쓰인 색을 한 단계 어둡게."""
+        src = self.a.copy()
+        for ramp in ramps:
+            for a, b in zip(ramp[2:], ramp[1:]):
+                hit = m & (src[..., :3] == rgb(a)).all(-1) & (src[..., 3] > 0)
+                self.fill(hit, b)
 
     def line(self, pts, c):
         im = Image.new('1', (self.w, self.h))
