@@ -37,7 +37,7 @@
 | `patty/<패티 ID>_<익힘>.png` 그릴 위. 예: `patty/patty_beef_raw.png` | 48×24 |
 | `burger/<버거>.png`, `burger/<버거>_toasted.png` 주문 창 | 64×64 |
 | `side/<사이드>.png` (`fries`·`cheeseball`은 `_<익힘>` 추가) | 32×32 |
-| `customer/<손님>_<happy\|wait\|angry>.png` | 48×48 |
+| `customer/<손님>_<happy\|wait\|sad\|angry>.png` | 48×48 |
 | `station/grill.png` / `toaster.png` / `drink.png` | 112×64 / 48×48 / 48×64 |
 | `station/counter.png` / `trash.png` / `truck.png` | 96×32 / 32×32 / 96×48 |
 | `ui/heart.png` `ui/coin.png` `ui/star.png` / `ui/hand.png`(튜토리얼) | 16×16 / 32×32 |
@@ -65,12 +65,13 @@ game.serialize();       // 저장 데이터
 | `plate` | open | 조립대의 버거를 tray로 (tray 최대 6) |
 | `trash{target,index?}` | open | `target`: `assembly` 또는 `tray` |
 | `serve{orderId}` | open | tray에서 주문에 맞는 것을 꺼내 채점 |
+| `dismiss` | open | 응대 중 손님을 그냥 보냄(평판 감소) |
 | `acceptDelivery` `declineDelivery` | open | |
 | `emergencyBuy{id,qty}` | open | 10초 뒤 도착, 2배 값 |
 | `buy{id,qty}` | closed | 다음 날 아침 도착 |
 | `nextDay` | closed | ready로 |
 
-`serve`는 tray의 버거·사이드를 주문 항목에 순서 없이 짝지어 채점한다. 모자라면 틀림.
+`serve`는 tray의 버거·사이드를 주문 항목에 순서 없이 짝짓는다. 버거는 가장 잘 맞는 것부터 짝짓고, 결과는 항목 중 가장 낮은 등급이다. 버거·사이드 수가 모자라면 채점하지 않고 `{ ok:false, reason:'not_ready' }`.
 
 **state** (시간은 모두 ms)
 ```js
@@ -85,23 +86,26 @@ game.serialize();       // 저장 데이터
   tray: [{ type: 'burger', layers: [] } | { type: 'side', id }],
   stock: { [재료·음료 ID]: 개수 },
   shop: [{ id, type: 'ingredient' | 'side' | 'menu' | 'machine' | 'upgrade' | 'decor', price, starReq, owned }],
-  summary: null | { sales, tips, refunds, debtPaid, served, left }
+  summary: null | { sales, tips, refunds, debtPaid, served, left } // sales: 정가 합, refunds: 돌려준 금액
 }
 ```
 **order**: `{ id, items:[{ burger, toasted, add:[], remove:[] } | { side }], price }` — `remove`의 `bun`은 위·아래 빵 모두. 손님과 배달이 같은 형식.
 
 **상점 ID**: 재료·사이드는 위 ID 그대로, 그 밖은 `menu_<버거>`, `machine_drink`, `upgrade_grill`, `decor_<이름>`.
+- 버거 주문은 `menu_<버거>`를 사야 들어온다. 콜라 주문은 `machine_drink`를 사야 들어온다.
+- 재료·`cola` 구매는 재고 늘리기다. `owned`는 해금 여부이며, `starReq`를 넘어야 살 수 있다.
 
 **event**
-`customerArrived{id}` `customerLeft{id}` `pattyStage{slot,doneness}` `toastDone` `drinkDone` `served{orderId,result,money}` (`result`: `wrong|normal|good|perfect`) `moneyChanged{money,delta}` `starsChanged{stars}` `stockEmpty{id}` `deliveryOffered{id}` `deliveryEnded{result}` (`done|wrong|expired|declined`) `truckArrived{items}` `dayEnded{summary}`
+`customerArrived{id}` `customerLeft{id}` `pattyStage{slot,doneness}` `toastDone` `drinkDone` `served{orderId,result,money,mistakes}` (`result`: `wrong|normal|good|perfect`, `mistakes`: `ingredient|doneness|toast|structure|menu|side`의 배열) `moneyChanged{money,delta}` `starsChanged{stars}` `stockEmpty{id}` `deliveryOffered{id}` `deliveryEnded{result}` (`done|wrong|expired|declined`) `truckArrived{items}` `dayEnded{summary}`
 
 **reason** (dispatch 실패): `phase` `no_stock` `no_money` `slot_busy` `slot_empty` `full` `locked` `not_ready`
 
 ## 규칙 보충
 - 채점·환불·추가·빼기는 README를 따른다.
 - 영업 시간이 끝나면 새 손님·배달이 없고 하트가 줄지 않는다. 남은 손님을 모두 보내면 `closed`.
-- 배달은 손님 응대와 동시에 진행. 놓치거나 거절해도 불이익 없음. 틀리면 일부 환불만.
-- 빵·패티·토핑·소스·음료 모두 재고를 쓴다.
+- 배달은 손님 응대와 동시에 진행. 놓치거나 거절해도 불이익 없음. 틀리면 일부 환불만(평판 감소 없음). `closed`가 될 때 남은 배달은 `expired`.
+- 빵·패티·토핑·소스·음료 모두 재고를 쓴다. `toastStart` 때 위·아래 빵이 1개씩 줄고, 토스터에 빵이 남아 있으면 `slot_busy`.
+- `보통`일 때 UI는 `mistakes`에 맞는 실망 대사를 말풍선으로 보여준다. 대사는 `js/data/names.js`(로직)에 둔다.
 - 외상: `startDay` 때 기본 버거 10인분이 안 되고 돈도 모자라면 채워 주고 `debt`에 더한다. 매출에서 먼저 갚는다.
 - 튜토리얼 중에는 UI가 `tick`을 멈춘다. UI는 한 번에 100ms 이하만 넘긴다.
 - 저장은 `closed`·`ready`에서만. 키 `hamburger:save`, 데이터에 `version`. 영업 중 새로고침하면 그날을 다시 시작.
