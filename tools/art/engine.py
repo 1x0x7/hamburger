@@ -14,9 +14,6 @@ KEY = np.array([-.45, .78, .44], np.float32)
 KEY /= np.linalg.norm(KEY)
 
 
-REMAP = {}   # 분위기별 색 바꾸기: 원래 색 단계 → 새 색 단계
-
-
 def rgb(h):
     return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.uint8)
 
@@ -92,7 +89,8 @@ def plane(y=0.0):
 
 
 class Model:
-    def __init__(self):
+    def __init__(self, split=.62):
+        self.split = split   # 이보다 어두운 곳만 그늘
         self.parts = []   # (함수, 색 단계, 칠 목록, 질감, 발광, 묶음, 부드러움)
 
     def add(self, f, ramp, paint=(), tex=None, glow=False, group=None, k=3.0, bound=None):
@@ -164,15 +162,14 @@ class Model:
                 continue
             q = p[m]
             e_ = tex(q) if tex else np.zeros(len(q))
-            # 면당 3단계(그늘·바탕·밝음). 질감은 뚜렷한 선만 한 단계 바꾼다
-            lv0 = 2 + (lum[m] > .43) + (lum[m] > .80) - (e_ < -.13) + (e_ > .15)
+            # 면당 2단계(그늘·바탕)로 평평하게. 질감은 뚜렷한 선만 한 단계 바꾼다
+            lv0 = 3 + (lum[m] > self.split) - (e_ < -.13)
             pick = [(np.ones(len(q), bool), ramp)] + [(c(q), r) for c, r in paint]
             cc, dd = np.zeros((len(q), 3), np.uint8), np.zeros((len(q), 3), np.uint8)
             for c, r in pick:
-                r = REMAP.get(tuple(r), r)
                 R = np.array([rgb(x) for x in r])
                 lv = np.clip((.7 + e_) * len(R), 0, len(R) - 1).astype(int) if glow else np.clip(lv0, 1, len(R) - 1)
-                cc[c], dd[c] = R[lv[c]], (R[0].astype(int) * .6 + R[1] * .4).astype(np.uint8)
+                cc[c], dd[c] = R[lv[c]], (R[0].astype(int) * .45 + R[1] * .55).astype(np.uint8)
             col[m], dark[m] = cc, dd
         out = np.zeros((h * w, 4), np.uint8)
         out[idx, :3], out[idx, 3] = col, 255
@@ -191,7 +188,7 @@ class Model:
             on = dep < 9000
             out[back & on, :3] = dk[back & on]
             z = step & on & ~back
-            out[z, :3] = (out[z, :3] * .45 + dk[z] * .55).astype(np.uint8)
+            out[z, :3] = (out[z, :3] * .55 + dk[z] * .45).astype(np.uint8)
         self.depth, self.pos = dep, (idx, p)
         return Image.fromarray(out)
 

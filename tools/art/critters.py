@@ -3,6 +3,7 @@ import numpy as np
 from engine import C, S, Model, ball, limb, noise, stamp
 
 OX, OY = 32, 57
+SPLIT = .40     # 손님은 아래쪽 그늘만 조금 남긴다
 #        윤곽      그늘 →                              밝음
 CREAM = ('#5a3a4a', '#a07a86', '#cfa9a2', '#eed3bd', '#fdeed8', '#fffaf0')
 ORANGE = ('#5c1f2c', '#a03a2c', '#d45f2a', '#f28a32', '#ffb14c', '#ffd884')
@@ -27,7 +28,7 @@ def fur(p):
 
 
 def base(coat, belly=CREAM, feet=None, head=(19, 15, 15), marks=(), body=(), hands=None, arms='rest', cloth=None):
-    m = Model()
+    m = Model(SPLIT)
     feet, hands = feet or coat, hands or coat
     for s in (-1, 1):
         m.add(ball((s * 6, 3, 6), (5, 3.6, 6.2)), feet, tex=fur)
@@ -131,7 +132,7 @@ def tiger(mood='wait'):
 
 
 def sheep(mood='wait'):
-    m = Model()
+    m = Model(SPLIT)
     for s in (-1, 1):
         m.add(ball((s * 6, 3, 6), (4.6, 3.6, 5.6)), DUSK)
     g = np.random.default_rng(4)

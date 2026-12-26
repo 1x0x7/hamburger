@@ -1,6 +1,6 @@
-"""480×270 전체 화면 목업 4안. 배치와 그림체는 같고 분위기만 다르다.
+"""480×270 전체 화면 목업 2안. 배치와 그림체는 같고 분위기만 다르다.
 
-실행: python3 tools/art/mockup.py [day pastel evening beach]  → tools/art/preview_a~d.png
+실행: python3 tools/art/mockup.py [day evening]  → tools/art/preview_a.png, preview_c.png
 """
 import sys
 from pathlib import Path
@@ -33,16 +33,16 @@ def soft_light(scr, theme):
         a[..., :3] *= np.array([.97, .93, .97])
         for lx, ly in LANTERNS:
             f = np.clip(1 - np.hypot(x - lx, y - (ZW * float(S) + 5 - ly * float(C))) / 52, 0, 1)
-            f = (np.ceil(f * 3) / 3)[..., None] * .16      # 3단계의 은은한 등불
+            f = (np.ceil(f * 2) / 2)[..., None] * .10      # 2단계의 옅은 등불
             a[..., :3] = a[..., :3] * (1 - f) + np.array([255, 206, 130]) * f
     if theme == 'day':                                     # 창으로 든 햇살
         for x0 in (190, 232, 274):
             q = (y > 80) & (y < 135) & (np.abs(x - x0 - (y - 80) * .5) < 15)
-            a[q, :3] = a[q, :3] * .86 + np.array([255, 250, 214]) * .14
+            a[q, :3] = a[q, :3] * .92 + np.array([255, 250, 214]) * .08
     return Image.fromarray(a.astype(np.uint8))
 
 
-def shade(scr, x, y, rx, ry, k=.17):
+def shade(scr, x, y, rx, ry, k=.12):
     a = np.array(scr).astype(float)
     yy, xx = np.mgrid[0:H, 0:W]
     m = ((xx + .5 - x) / rx) ** 2 + ((yy + .5 - y) / ry) ** 2 <= 1
@@ -137,11 +137,11 @@ def draw(theme):
     for i in range(5):
         scr.alpha_composite(ui.heart(i < 4), (150 + i * 14, 58))
     scr.alpha_composite(nine(bt, 64, 26), (184, 239))
-    scr = text(scr, 200, 242, '서빙', '#fffbe0', edge='#0f4a48')
+    scr = text(scr, 200, 242, '서빙', '#fffbe0', edge='#1f6a5c')
     scr.resize((W * 3, H * 3), Image.NEAREST).save(HERE / f'preview_{NAMES[theme]}.png')
 
 
-NAMES = {'day': 'a', 'pastel': 'b', 'evening': 'c', 'beach': 'd'}
+NAMES = {'day': 'a', 'evening': 'c'}
 
 if __name__ == '__main__':
     for t in sys.argv[1:] or NAMES:
