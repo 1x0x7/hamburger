@@ -315,3 +315,21 @@ test('getState 는 복사본이고 on 은 해제 함수를 돌려준다', () => 
   game.tick(2_000);
   assert.equal(count, 0);
 });
+
+test('긴급 배달 대기 목록: state.incoming', () => {
+  const { game } = setup({ save: makeSave({ money: 50_000 }) });
+  assert.deepEqual(game.getState().incoming, []);
+  must(game, { type: 'startDay' });
+  must(game, { type: 'emergencyBuy', id: 'cheese', qty: 2 });
+  game.tick(4_000);
+  must(game, { type: 'emergencyBuy', id: 'patty_beef', qty: 1 });
+  assert.deepEqual(game.getState().incoming, [
+    { id: 'cheese', qty: 2, timeLeft: 6_000 },
+    { id: 'patty_beef', qty: 1, timeLeft: 10_000 },
+  ]);
+  game.tick(6_000);
+  assert.deepEqual(game.getState().incoming, [{ id: 'patty_beef', qty: 1, timeLeft: 4_000 }]);
+  closeDay(game);
+  assert.deepEqual(game.getState().incoming, []);
+  assert.equal(game.getState().stock.patty_beef, 16);
+});

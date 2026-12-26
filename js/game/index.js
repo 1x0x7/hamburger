@@ -49,7 +49,6 @@ export function createGame({ save = null, random = Math.random } = {}) {
   let today = emptySummary();
   let nextArrival = 0;
   let nextDelivery = 0;
-  let emergencies = [];
 
   const s = {
     phase: data.phase,
@@ -66,6 +65,7 @@ export function createGame({ save = null, random = Math.random } = {}) {
     drink: null,
     assembly: [],
     tray: [],
+    incoming: [], // 긴급 배달 대기
     stock: Object.fromEntries(STOCK_IDS.map((id) => [id, data.stock[id] ?? 0])),
     summary: data.summary,
   };
@@ -169,8 +169,8 @@ export function createGame({ save = null, random = Math.random } = {}) {
   function closeIfDone() {
     if (s.phase !== 'open' || s.timeLeft > 0 || s.queue.length) return;
     if (s.delivery) endDelivery('expired');
-    addStock(emergencies.map(({ id, qty }) => ({ id, qty })));
-    emergencies = [];
+    addStock(s.incoming.map(({ id, qty }) => ({ id, qty })));
+    s.incoming = [];
     clearStations();
     s.phase = 'closed';
     s.summary = { ...today };
@@ -182,7 +182,7 @@ export function createGame({ save = null, random = Math.random } = {}) {
     daySave = snapshot();
     clearStations();
     today = emptySummary();
-    emergencies = [];
+    s.incoming = [];
     s.timeLeft = BALANCE.dayLength;
     nextArrival = BALANCE.arrival.first;
     nextDelivery = BALANCE.delivery.first + random() * BALANCE.delivery.jitter;
@@ -254,9 +254,10 @@ export function createGame({ save = null, random = Math.random } = {}) {
       }
     }
 
-    for (const e of emergencies) e.timeLeft -= ms;
-    addStock(emergencies.filter((e) => e.timeLeft <= 0).map(({ id, qty }) => ({ id, qty })));
-    emergencies = emergencies.filter((e) => e.timeLeft > 0);
+    for (const e of s.incoming) e.timeLeft = Math.max(0, e.timeLeft - ms);
+    const arrived = s.incoming.filter((e) => e.timeLeft === 0);
+    s.incoming = s.incoming.filter((e) => e.timeLeft > 0);
+    addStock(arrived.map(({ id, qty }) => ({ id, qty })));
 
     closeIfDone();
   }
@@ -434,7 +435,7 @@ export function createGame({ save = null, random = Math.random } = {}) {
         const cost = SHOP.find((i) => i.id === id).price * qty * BALANCE.emergency.priceRate;
         if (cost > s.money) return fail('no_money');
         changeMoney(-cost);
-        emergencies.push({ id, qty, timeLeft: BALANCE.emergency.delay });
+        s.incoming.push({ id, qty, timeLeft: BALANCE.emergency.delay });
         return ok();
       },
     },
