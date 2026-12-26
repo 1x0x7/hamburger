@@ -17,7 +17,7 @@
 - ES 모듈, 외부 라이브러리·CDN 없음, 상대 경로만.
 - 논리 화면 480×270, 비율 유지 확대, `image-rendering: pixelated`.
 - 입력은 Pointer Events(마우스·터치). 키보드는 다음 단계.
-- 터치 영역은 그림보다 크게(논리 32px 이상). 글꼴은 시스템 글꼴.
+- 터치 영역은 그림보다 크게(논리 32px 이상). 글꼴은 도트 글꼴 Galmuri(OFL, `css/fonts/`).
 - 세로 화면에서는 "가로로 돌려주세요"를 표시한다.
 - UI는 `js/data/`를 읽을 수 있다. 화면에 쓰는 한글 이름은 `js/data/names.js`(로직 소유).
 - `localStorage` 키는 `hamburger:` 로 시작.
@@ -27,22 +27,30 @@
 - 버거: `basic cheese veggie bulgogi chicken double_cheese bacon_bbq shrimp spicy_egg tower`
 - 사이드: `cola fries cider cheeseball shake`
 - 익힘: `raw good perfect burnt`
-- 손님: `rabbit cat dog bear fox panda`
+- 손님: `rabbit cat dog bear fox panda tiger sheep hamster`
 
 ## 그림 (`assets/img/`, 투명 PNG)
+기준 시안: `claude/art`의 3단계 명암 A·C안(c297ab2의 `tools/art/preview_a.png`, `preview_c.png`).
+
 | 파일 | 크기 |
 |---|---|
-| `ing/<재료>.png` 쌓는 재료 | 48×16 |
-| `ing/bun_bottom_toasted.png`, `ing/bun_top_toasted.png` | 48×16 |
-| `patty/<패티 ID>_<익힘>.png` 그릴 위. 예: `patty/patty_beef_raw.png` | 48×24 |
+| `ing/<재료>.png` 쌓는 모습(빵·치즈·채소·소스). `ing/bun_bottom_toasted.png`, `ing/bun_top_toasted.png` | 48×32 |
+| `ing/offsets.json` 재료별 쌓는 간격(px). 예: `{"bun_bottom":5,"patty_beef":4}` | 아트가 작성, UI가 읽음 |
+| `patty/<패티 ID>_<익힘>.png` 그릴과 조립대에 같이 쓴다 | 48×32 |
+| `bin/<재료>.png` 재료통 / `bin/<소스>.png` 소스통 | 40×34 / 24×40 |
 | `burger/<버거>.png`, `burger/<버거>_toasted.png` 주문 창 | 64×64 |
 | `side/<사이드>.png` (`fries`·`cheeseball`은 `_<익힘>` 추가) | 32×32 |
-| `customer/<손님>_<happy\|wait\|sad\|angry>.png` | 48×48 |
+| `customer/<손님>_<happy\|wait\|sad\|angry>.png` | 64×64 |
 | `station/grill.png` / `toaster.png` / `drink.png` | 112×64 / 48×48 / 48×64 |
-| `station/counter.png` / `trash.png` / `truck.png` | 96×32 / 32×32 / 96×48 |
-| `ui/heart.png` `ui/coin.png` `ui/star.png` / `ui/hand.png`(튜토리얼) | 16×16 / 32×32 |
+| `station/counter.png` / `trash.png` / `truck.png` | 96×32 / 32×34 / 96×48 |
+| `ui/heart.png` `ui/coin.png` `ui/star.png` / `ui/hand.png` | 16×16 / 32×32 |
 | `ui/cup_empty.png` `ui/cup_full.png` | 32×32 |
-| `bg/shop.png` | 480×270 |
+| `ui/panel_day.png` `ui/panel_evening.png` `ui/button.png` 9-slice, 테두리 8px | 24×24 |
+| `bg/shop_day.png` `bg/shop_evening.png` 영업 화면 배경 | 480×270 |
+
+- 첫 출시 재료: 빵, 소고기 패티, 치즈, 양상추, 토마토, 케첩, 마요네즈, 불고기 소스. 양파·피클은 다음 단계.
+- 물건 밑 그림자는 UI가 옅은 타원으로 그린다.
+- 화면 배치는 시안을 따른다. 응대 손님 1명 + 대기 5명이 가로 한 줄. 주문·배달 창은 줄을 가리지 않는다.
 
 ## 로직 API (`js/game/index.js`, DOM 접근 금지)
 ```js
@@ -64,7 +72,7 @@ game.serialize();       // 저장 데이터
 | `drinkStart{id}` `drinkTake` | open | 디스펜서 1칸. 가득 차면 `drinkTake`로 tray에 |
 | `plate` | open | 조립대의 버거를 tray로 (tray 최대 6) |
 | `trash{target,index?}` | open | `target`: `assembly` 또는 `tray` |
-| `serve{orderId}` | open | tray에서 주문에 맞는 것을 꺼내 채점 |
+| `serve{orderId}` (`orderId`는 `order.id`) | open | tray에서 주문에 맞는 것을 꺼내 채점 |
 | `dismiss` | open | 응대 중 손님을 그냥 보냄(평판 감소) |
 | `acceptDelivery` `declineDelivery` | open | |
 | `emergencyBuy{id,qty}` | open | 10초 뒤 도착, 2배 값 |
@@ -79,6 +87,7 @@ game.serialize();       // 저장 데이터
   phase: 'ready' | 'open' | 'closed', day, timeLeft, money, debt, stars, repPoints,
   queue: [{ id, animal, patience, patienceMax, order }],   // [0]이 응대 중, 뒤 최대 5명
   delivery: null | { id, order, timeLeft, accepted },
+  incoming: [{ id, qty, timeLeft }],                        // 긴급 배달 대기
   grill: [null | { patty, side: 0 | 1, progress, sides: [] }], // progress: 현재 면 경과, sides: 확정된 익힘
   toaster: { status: 'empty' | 'toasting' | 'ready', progress, bottom, top }, // bottom/top: 남아 있는지
   drink: null | { id, progress, full },
@@ -111,6 +120,11 @@ game.serialize();       // 저장 데이터
 - 저장은 `closed`·`ready`에서만. 키 `hamburger:save`, 데이터에 `version`. 영업 중 새로고침하면 그날을 다시 시작.
 - 튀김기·셰이크의 action·state는 다음 단계에 추가한다.
 - 수치는 모두 `js/data/balance.js`(로직 세션이 임시값을 정한다). 초기값: 영업 150초, 손님 대기 45초, 패티 한 면 덜 익음 0~4초 / 좋음 4~5 / 완벽 5~7 / 좋음 7~9 / 탐 9~.
+
+- 배달 `timeLeft`는 제안 때부터 돌고(40초 + 항목당 20초) 수락해도 늘지 않는다.
+- 새 메뉴·기계를 사면 처음 필요한 재료·음료 5개가 함께 온다.
+- 튜토리얼은 손가락으로 가리키며 설명하는 방식. `starReq`는 ★이 그 값 이상이면 충족.
+- 음소거는 UI가 `hamburger:muted`에 저장. 배경음은 `startDay`에 켜고 `closed`에 끈다.
 
 ## UI ↔ 사운드 (`js/sound/index.js`)
 ```js
