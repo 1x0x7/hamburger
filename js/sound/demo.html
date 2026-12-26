@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사운드 확인</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; background: #fff6e5; color: #3b2a1a; }
+  div { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  button { min-width: 96px; min-height: 44px; font-size: 16px; }
+  button[aria-pressed="true"] { background: #ffb347; }
+</style>
+<h1>사운드 확인</h1>
+<h2>1회음</h2>
+<div id="once"></div>
+<h2>반복음 (누르면 켜고 다시 누르면 끔)</h2>
+<div id="loops"></div>
+<h2>배경음·음소거</h2>
+<div id="controls"></div>
+<script type="module">
+  import { createSound } from './index.js';
+
+  const sound = createSound();
+
+  function button(parent, label, onClick) {
+    const el = document.createElement('button');
+    el.textContent = label;
+    el.addEventListener('click', () => onClick(el));
+    document.getElementById(parent).append(el);
+  }
+  function toggle(parent, label, set) {
+    button(parent, label, (el) => {
+      const on = el.getAttribute('aria-pressed') !== 'true';
+      el.setAttribute('aria-pressed', on);
+      set(on);
+    });
+  }
+
+  for (const id of 'click drop flip perfect burnt toast serve coin angry star truck'.split(' ')) {
+    button('once', id, () => sound.play(id));
+  }
+  for (const id of ['sizzle', 'pour']) {
+    let stop;
+    toggle('loops', id, (on) => { if (on) stop = sound.play(id); else stop(); });
+  }
+  toggle('controls', 'music', (on) => sound.music(on));
+  toggle('controls', 'mute', (on) => sound.setMuted(on));
+</script>
+</html>
