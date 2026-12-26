@@ -10,6 +10,7 @@ INKY = ('#17142a', '#241f3c', '#332d50', '#474064', '#62597c', '#8a7f9c')
 HONEY = ('#5a2a24', '#99552f', '#c98040', '#e9a955', '#fbcb78', '#ffe9ae')
 COCOA = ('#33162a', '#592a30', '#7e4238', '#a35f45', '#c58458', '#e6b17c')
 LILAC = ('#4c3560', '#81669a', '#ac90bd', '#d2b9d8', '#eddced', '#fdf6fb')
+SNOW = ('#3a3458', '#8a8cb0', '#bcc2da', '#dfe5f0', '#f6f9fc', '#ffffff')
 WOOL = ('#645070', '#a08fae', '#cbbccb', '#eadfdc', '#fbf5e8', '#ffffff')
 DUSK = ('#2c1a34', '#4a3048', '#69475a', '#8a626a', '#ab837c', '#cda896')
 APRICOT = ('#6a3428', '#b06a38', '#dc9244', '#f6b464', '#ffd08c', '#ffe8b8')
@@ -156,6 +157,34 @@ def tiger(mood='wait'):
     return done(m, mood=mood, iris=('#9a5a1a', '#ffc94a'))
 
 
+def white_tiger(mood='wait'):
+    """백호: 이마의 + 무늬, 배의 ≠ 무늬, 머리의 분홍 꽃. 목도리는 없다."""
+    def st(p):
+        x, y = np.abs(p[:, 0]), p[:, 1]
+        side = (x > 13.5) & (np.abs((y - 27) % 6 - 3) < 1.1) & (y < 44)
+        return side & (p[:, 2] > -4)
+
+    def tummy(p):
+        x, y = p[:, 0], p[:, 1]
+        bars = (np.abs(x) < 4.6) & ((np.abs(y - 15.5) < .75) | (np.abs(y - 10.5) < .75))
+        return (bars | ((np.abs(x - (y - 13) * .5) < .7) & (np.abs(y - 13) < 5.6))) & (p[:, 2] > 3)
+    m = base(SNOW, belly=SNOW, marks=[(st, INKY)], arms=mood,
+             body=[(lambda p: (np.abs(p[:, 0]) > 7.5) & (np.abs((p[:, 1] - 4) % 6 - 3) < 1), INKY), (tummy, INKY)])
+    for s in (-1, 1):
+        m.add(ball((s * 14.5, 48, -1), (6.2, 6.2, 4.4)), SNOW, [((lambda s: lambda p: (np.hypot(p[:, 0] - s * 14, p[:, 1] - 47.5) < 3.6) & (p[:, 2] > 0))(s), INKY)], fur)
+    snout(m, SNOW)
+    m.add(limb((8, 5, -7), (18, 7, -8), 3, 3), SNOW, group='t')
+    m.add(limb((18, 7, -8), (20.5, 21, -8), 3, 2.8), SNOW, [(lambda p: (np.abs((p[:, 1] - 3) % 6 - 3) < 1.3) | (p[:, 1] > 20), INKY)], group='t')
+    for i in range(5):      # 꽃
+        a = i * 1.2566 + .3
+        m.add(ball((11 + 2.7 * np.cos(a), 49.5 + 2.7 * np.sin(a), 7), (2, 2, 1.4)), PINK)
+    m.add(ball((11, 49.5, 8), (1.5, 1.5, 1.4)), CLOTH['gold'])
+    im = done(m, mood=mood, iris=('#2a62b0', '#7cc8ff'), nose='#e8788a', blush='#ff7d8c')
+    # 이마의 +는 비율이 틀어지지 않게 직접 찍는다
+    stamp(im, 28, 23, ['...kk...'] * 3 + ['kkkkkkkk'] * 2 + ['...kk...'] * 3, {'k': INKY[3]})
+    return im
+
+
 def sheep(mood='wait'):
     m = Model()
     for s in (-1, 1):
@@ -230,5 +259,5 @@ def fox(mood='wait'):
     return done(m, mood=mood, iris=('#2a6a6a', '#70d8c0'), nose='#2c1a2c')
 
 
-CAST = {'rabbit': rabbit, 'cat': cat, 'dog': dog, 'bear': bear, 'fox': fox, 'panda': panda, 'tiger': tiger, 'sheep': sheep, 'hamster': hamster}
+CAST = {'rabbit': rabbit, 'cat': cat, 'dog': dog, 'bear': bear, 'fox': fox, 'panda': panda, 'tiger': tiger, 'white_tiger': white_tiger, 'sheep': sheep, 'hamster': hamster}
 MOODS = ('happy', 'wait', 'sad', 'angry')
