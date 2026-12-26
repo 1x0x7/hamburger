@@ -102,3 +102,106 @@ def patty_beef_grill(cook):
             p.dots([(x + 1, y), (x, y + 1)], '#d9481f')
     p.fill(edge(m), r[0])
     return p
+
+
+def slab(p, y0, y1, ramp, n=3.4, tex=0.0, seed=1):
+    """옆에서 본 한 겹."""
+    m = p.ell(23.5, (y0 + y1) / 2, 21.6, (y1 - y0) / 2 + .6, n)
+    v = np.random.default_rng(seed).random((16, 48)) - .5
+    p.tone(m, .72 - (p.yy - (y0 + y1) / 2) * .16 - (p.xx - 20) * .008 + v * tex, ramp)
+    p.fill(edge(m), ramp[0])
+    return m
+
+
+def patty_layer(cook='perfect'):
+    p = Px(48, 16)
+    slab(p, 8, 15, COOK[cook], 4, .7, 3)
+    return p
+
+
+def cheese():
+    p = Px(48, 16)
+    r = ('#8a4a12', '#d98a1c', '#f2a92a', '#ffc942', '#ffdf74', '#fff2ae')
+    m = p.rect(2, 8, 45, 12, 0)
+    for x, w, h in ((9, 7, 3), (24, 9, 3), (38, 6, 2)):
+        m |= p.poly([(x - w, 12), (x + w, 12), (x, 12 + h)])
+    p.fill(m, r[3])
+    p.fill(m & (p.yy <= 10), r[4])
+    p.fill(m & (p.yy == 9), r[5])
+    p.fill(m & (p.yy == 13), r[2])
+    p.fill(m & (p.yy >= 12) & (p.xx > 34), r[2])
+    p.fill(edge(m), r[0])
+    return p
+
+
+def lettuce():
+    p = Px(48, 16)
+    r = ('#1f4a2a', '#2f7a36', '#4da23f', '#78c44c', '#a9de66', '#dcf59a')
+    w = np.round(1.6 * np.sin(p.xx * .85) + .8 * np.sin(p.xx * .37 + 1))
+    m = (p.yy >= 7 + (w < 0)) & (p.yy <= 13 + w) & (p.xx >= 1) & (p.xx <= 46) & (p.yy <= 15)
+    p.tone(m, .72 + w * .16 - (p.yy - 11) * .12, r)
+    p.dots([(x, 11) for x in range(5, 44, 7)] + [(x + 1, 12) for x in range(5, 44, 7)], r[5])
+    p.fill(edge(m), r[0])
+    return p
+
+
+def tomato():
+    p = Px(48, 16)
+    r = ('#6a1420', '#b3262c', '#d83c34', '#f0584a', '#ff8566', '#ffc09a')
+    for x0, x1 in ((2, 24), (23, 45)):
+        m = p.rect(x0, 8, x1, 15, 1)
+        p.fill(m, r[3])
+        p.fill(m & (p.yy <= 11), r[4])
+        p.fill(m & (p.yy == 14), r[1])
+        for x in range(x0 + 4, x1 - 2, 6):
+            p.dots([(x, 11), (x + 1, 11), (x, 12)], '#ffd98a')
+        p.dots([(x0 + 2, 9), (x0 + 3, 9)], '#fff0d8')
+        p.fill(edge(m), r[0])
+    return p
+
+
+SAUCE = {
+    'sauce_ketchup': ('#6a1018', '#a81e24', '#cf2f2a', '#ea4a36', '#ff7a58', '#ffd0ac'),
+    'sauce_mayo': ('#8a6a58', '#d9bd98', '#efdcb6', '#fdf1d2', '#fffae8', '#ffffff'),
+    'sauce_bulgogi': ('#2a120e', '#4c2014', '#6d3118', '#8e4820', '#b86c30', '#f2b468'),
+}
+
+
+def sauce(name):
+    p = Px(48, 16)
+    r = SAUCE[name]
+    m = p.ell(23.5, 10, 21, 2.6, 4)
+    for x, h in ((7, 14), (14, 15), (22, 13), (30, 15), (39, 14)):
+        m |= p.rect(x - 2, 11, x + 2, h, 1) | p.rect(x - 1, 11, x + 1, h)
+    p.fill(m, r[3])
+    p.fill(m & (p.xx % 8 > 5), r[2])
+    p.fill(m & (p.yy <= 9), r[4])
+    p.dots([(6, 9), (7, 9), (8, 9), (9, 9), (13, 11), (13, 12), (29, 11), (29, 12), (26, 9), (27, 9)], r[5])
+    p.fill(edge(m), r[0])
+    return p
+
+
+def ingredient(name, toasted=False):
+    """이름으로 재료 그림을 얻는다."""
+    if name == 'bun_top':
+        return bun_top(toasted)
+    if name == 'bun_bottom':
+        return bun_bottom(toasted)
+    if name.startswith('sauce_'):
+        return sauce(name)
+    return {'patty_beef': patty_layer, 'cheese': cheese, 'lettuce': lettuce, 'tomato': tomato}[name]()
+
+
+RECIPE = {'basic': ['patty_beef', 'sauce_ketchup'], 'cheese': ['patty_beef', 'cheese', 'sauce_ketchup'],
+          'veggie': ['sauce_mayo', 'patty_beef', 'tomato', 'lettuce'],
+          'bulgogi': ['sauce_mayo', 'patty_beef', 'sauce_bulgogi', 'lettuce']}
+
+
+def burger(name, toasted=False):
+    """주문 창용 64×64. 쌓는 그림을 그대로 쌓는다."""
+    p = Px(64, 64)
+    parts = ['bun_bottom', *RECIPE[name], 'bun_top']
+    y = 48 - (64 - (16 + LAYER_STEP * (len(parts) - 1))) // 2
+    for i, n in enumerate(parts):
+        p.paste(ingredient(n, toasted), 8, y - i * LAYER_STEP)
+    return p

@@ -132,3 +132,36 @@ class Px:
 
     def img(self):
         return Image.fromarray(self.a)
+
+    # --- 조명 ---
+    def blend(self, m, c, k):
+        """불투명한 픽셀에만 색을 섞는다. k는 0~1 숫자 또는 배열."""
+        k = np.broadcast_to(np.asarray(k, float), m.shape)[..., None]
+        f = self.a[..., :3].astype(float)
+        out = f * (1 - k) + np.array(rgb(c)) * k
+        on = m & (self.a[..., 3] > 0)
+        self.a[..., :3][on] = np.clip(out, 0, 255).astype(np.uint8)[on]
+
+    def lamplight(self):
+        """가게 조명: 위쪽 가장자리에 등불빛, 아래쪽에 보랏빛 그늘(3단계)."""
+        s = self.a[..., 3] > 0
+        inner = s & ~edge(s)
+        rim = inner & ~shift(inner, 0, 1) & (self.yy < self.h * .6)
+        self.blend(rim, '#ffdf8e', .55)
+        t = self.yy / self.h + (self.xx / self.w - .5) * .25
+        self.blend(s & (t < .32), '#ffc468', .10)
+        for lim, k in ((.62, .08), (.78, .10), (.92, .10)):
+            self.blend(s & (t > lim), '#3b1c50', k)
+        return self
+
+
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 - .47
+
+
+def material(p, m, ramp, val, dither=1.0):
+    """빛 세기(0~1)를 재질 색 단계로. 단계 사이는 4×4 디더."""
+    val = np.broadcast_to(np.asarray(val, float), m.shape)
+    d = BAYER[p.yy % 4, p.xx % 4] * dither
+    i = np.clip(np.floor(val * len(ramp) + d), 0, len(ramp) - 1).astype(int)
+    for k, c in enumerate(ramp):
+        p.fill(m & (i == k), c)
