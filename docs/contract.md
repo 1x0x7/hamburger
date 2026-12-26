@@ -73,7 +73,7 @@ game.serialize();       // 저장 데이터
 | `addIngredient{id,toasted?}` | open | 조립대 맨 위에 올림. `toasted:true`는 토스터의 구운 빵을 꺼냄 |
 | `drinkStart{id}` `drinkTake` | open | 디스펜서 1칸. 가득 차면 `drinkTake`로 tray에 |
 | `plate` | open | 조립대의 버거를 tray로 (tray 최대 6) |
-| `trash{target,index?}` | open | `target`: `assembly` 또는 `tray` |
+| `trash{target,index?}` | open | `target`: `assembly`, `tray`, `toaster`(남은 구운 빵 버리기) |
 | `serve{orderId}` (`orderId`는 `order.id`) | open | tray에서 주문에 맞는 것을 꺼내 채점 |
 | `dismiss` | open | 응대 중 손님을 그냥 보냄(평판 감소) |
 | `acceptDelivery` `declineDelivery` | open | |
