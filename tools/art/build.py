@@ -7,6 +7,7 @@ from multiprocessing import get_context
 from pathlib import Path
 import numpy as np
 from PIL import Image
+import decor
 import props as pr
 import ui
 from critters import CAST, MOODS
@@ -43,6 +44,8 @@ def jobs():
     for n, s, f in (('grill', (112, 64), pr.grill), ('grill3', (134, 64), pr.grill3), ('toaster', (48, 48), pr.toaster), ('drink', (48, 64), pr.drink),
                     ('counter', (96, 32), pr.board), ('trash', (32, 34), pr.trash), ('truck', (96, 48), pr.truck)):
         j[f'station/{n}'] = (s, f, ())
+    j['decor/decor_plant'] = ((24, 40), decor.decor_plant, ())
+    j['decor/decor_sign'] = ((64, 24), decor.decor_sign, ())
     for n in ('heart', 'coin', 'star'):
         j[f'ui/{n}'] = ((16, 16), getattr(ui, n), ())
     j['ui/hand'] = ((32, 32), pr.hand, ())
@@ -77,7 +80,7 @@ def check(j):
 def sheet(j):
     """모아보기."""
     rows, W = [], 640
-    for g in ('customer', 'burger', 'ing', 'patty', 'bin', 'side', 'station', 'ui'):
+    for g in ('customer', 'burger', 'ing', 'patty', 'bin', 'side', 'station', 'decor', 'ui'):
         names = [n for n in j if n.startswith(g + '/')]
         rows.append([Image.open(OUT / f'{n}.png') for n in names])
     pos, y = [], 6
