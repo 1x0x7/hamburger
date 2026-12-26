@@ -13,6 +13,7 @@ const QUEUE_X = [148, 206, 259, 311, 362, 418];
 const sold = new Set(SHOP.map((it) => it.id));
 const BINS = ['bun_top', 'bun_bottom', 'patty_beef', 'cheese', 'lettuce', 'tomato'].filter((id) => sold.has(id));
 const BOTTLES = ['sauce_ketchup', 'sauce_mayo', 'sauce_bulgogi'].filter((id) => sold.has(id));
+const DECOR = { decor_plant: [138, 7, 24, 40], decor_sign: [312, 56, 64, 24] }; // [x, y, 너비, 높이]
 const EVENING_MS = 60_000; // 남은 시간이 이보다 적으면 저녁
 
 export function createPlayView(ctx) {
@@ -26,6 +27,7 @@ export function createPlayView(ctx) {
 
   zone('bg day', 0, 0, 480, 270);
   zone('bg evening', 0, 0, 480, 270);
+  const decor = zone('decor', 0, 0, 480, 270);
 
   const hudDay = zone('hud panel', 3, 3, 104, 26);
   const hudStars = zone('hud panel', 344, 3, 50, 26);
@@ -540,6 +542,14 @@ export function createPlayView(ctx) {
     if (bar && s.drink) bar.style.width = `${Math.min(100, (s.drink.progress / BALANCE.drinkTime) * 100)}%`;
   }
 
+  function renderDecor(s) {
+    const mine = Object.keys(DECOR).filter((id) => owns(s, id));
+    update(decor, mine, () => mine.map((id) => {
+      const [x, y, w, h] = DECOR[id];
+      return place(sprite(`decor/${id}.png`, { w, h }), x, y, w, h);
+    }));
+  }
+
   function renderHud(s) {
     const over = s.phase === 'open' && s.timeLeft <= 0;
     update(hudDay, [s.day, over || Math.ceil(s.timeLeft / 1000)], () => [
@@ -571,6 +581,7 @@ export function createPlayView(ctx) {
         bubbles.replaceChildren();
       }
       renderHud(s);
+      renderDecor(s);
       renderQueue(s);
       renderDelivery(s);
       renderOrder(s);

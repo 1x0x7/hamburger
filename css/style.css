@@ -36,7 +36,7 @@ b, h1, h2, h3 { font-weight: 400; }
 [hidden] { display: none !important; }
 
 /* 9-slice: 24×24 그림을 8px씩 자른다. border는 자리만 잡고 그림은 늘 8px로 그린다. */
-.panel, .btn, .bubble, .card, .toast, .sign, .debt, .truck > span:last-child, .tag {
+.panel, .btn, .bubble, .card, .toast, .sign, .debt, .truck > span:last-child {
   border: 3px solid transparent; image-rendering: pixelated;
   border-image: var(--skin) 8 fill / 8px; background: var(--fill) padding-box;
 }
@@ -63,7 +63,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .shadow { position: absolute; background-repeat: no-repeat; pointer-events: none; }
 
 .play { position: absolute; inset: 0; }
-.play > div, .play > button, .play > .spr, .drinks > .spr, .toaster > .spr, .grill > .spr { position: absolute; }
+.play > div, .play > button, .play > .spr, .decor > .spr, .drinks > .spr, .toaster > .spr, .grill > .spr { position: absolute; }
 
 /* 낮 → 저녁: 두 배경을 겹쳐 서서히 바꾼다 */
 .play > .bg { background: var(--shop-day) 0 0 / 480px 270px; image-rendering: pixelated; }
@@ -212,7 +212,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .card .btn { min-width: 40px; min-height: 26px; }
 .card .btn::after { inset: -3px; }
 .card.locked { filter: brightness(.55); }
-.tag { --skin: var(--metal); --fill: var(--metal-fill); width: 64px; text-align: center; font: var(--small); }
 .owned { color: #a6e07a; padding: 0 6px; }
 .note { font: var(--small); color: var(--dim); }
 

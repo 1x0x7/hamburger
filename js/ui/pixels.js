@@ -30,7 +30,6 @@ function frame({ rings, fill, cut = 2 }) {
 const INK = '#3a2226';
 const FRAMES = {
   board: { rings: [[INK, INK], ['#c08a5c', '#6c4030'], ['#8f5e40', '#7e5038']], fill: '#8f5e40' },
-  metal: { rings: [[INK, INK], ['#b6c4c8', '#56647f'], ['#8494a6', '#6c7a90']], fill: '#8494a6' },
   paper: { rings: [[INK, INK], ['#fffbee', '#dcc098']], fill: '#fbf0d2', cut: 3 },
   'dark-skin': { rings: [[INK, INK], ['#6c4c4c', '#352024']], fill: '#4c3336', cut: 3 },
 };
