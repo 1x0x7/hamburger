@@ -15,7 +15,7 @@ export const BURGER_NAMES = {
 
 export const SIDE_NAMES = { cola: '콜라', fries: '감자튀김', cider: '사이다', cheeseball: '치즈볼', shake: '밀크셰이크' };
 
-export const ANIMAL_NAMES = { rabbit: '토끼', cat: '고양이', dog: '강아지', bear: '곰', fox: '여우', panda: '판다' };
+export const ANIMAL_NAMES = { rabbit: '토끼', cat: '고양이', dog: '강아지', bear: '곰', fox: '여우', panda: '판다', tiger: '호랑이', sheep: '양', hamster: '햄스터' };
 
 export const SHOP_NAMES = {
   ...INGREDIENT_NAMES,

@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { customerOrder, deliveryOrder, orderPrice } from '../../js/game/orders.js';
 import { expectedFillings } from '../../js/game/scoring.js';
-import { BURGERS, SHOP, enabledBurgers } from '../../js/data/menu.js';
-import { INGREDIENT_NAMES, SHOP_NAMES, MISTAKE_LINES } from '../../js/data/names.js';
+import { ANIMALS, BURGERS, SHOP, enabledBurgers } from '../../js/data/menu.js';
+import { ANIMAL_NAMES, INGREDIENT_NAMES, SHOP_NAMES, MISTAKE_LINES } from '../../js/data/names.js';
 import { createGame } from '../../js/game/index.js';
 import { seeded } from './helpers.js';
 
@@ -53,4 +53,9 @@ test('배달 주문: 2~4개, 1.5배', () => {
     assert.ok(order.items[0].burger);
     assert.equal(order.price, Math.round(orderPrice(order.items) * 1.5));
   }
+});
+
+test('손님 9종과 한글 이름', () => {
+  assert.deepEqual(ANIMALS, ['rabbit', 'cat', 'dog', 'bear', 'fox', 'panda', 'tiger', 'sheep', 'hamster']);
+  assert.deepEqual(Object.keys(ANIMAL_NAMES), ANIMALS);
 });
