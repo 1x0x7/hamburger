@@ -111,12 +111,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .delivery-box .btn { min-width: 34px; min-height: 28px; }
 .row { display: flex; gap: 6px; justify-content: center; align-items: center; }
 
-.grill-half { position: absolute; top: 0; width: 67px; height: 64px; overflow: hidden; }
-.grill-half.left { left: 0; } .grill-half.right { left: 67px; }
-.grill-half .spr { position: absolute; top: 0; left: 0; }
-.grill-half.right .spr { left: -45px; }
 .slot { position: absolute; display: flex; flex-direction: column; align-items: center; }
 .slot .patty { margin-top: 7px; }
+.slot.narrow .patty { margin-left: 1px; }
+.slot.narrow .gauge { width: 37px; }
 .gauge { position: relative; display: flex; flex: none; width: 40px; height: 6px; margin-top: 4px; background: var(--dark); outline: 1px solid var(--dark); }
 .gauge i { display: block; height: 100%; }
 .z-raw { background: #f0909a; } .z-good { background: #ffcf5a; } .z-perfect { background: #5cc870; } .z-burnt { background: #6a4a40; }

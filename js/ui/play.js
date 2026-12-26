@@ -388,16 +388,11 @@ export function createPlayView(ctx) {
     const total = BALANCE.pattyStages.at(-2)[0] + 2000;
     const wide = s.grill.length > 2;
     update(grill, s.grill.map((g, i) => g && [g.patty, g.side, pattyDone[i], g.sides]).concat(s.grill.length), () => {
-      // 세 칸이면 그림 두 장을 반씩 붙여 넓힌다.
       const body = wide
-        ? ['left', 'right'].map((side) => {
-          const half = el('div', `grill-half ${side}`);
-          half.append(sprite('station/grill.png', { w: 112, h: 64, bg: '#8494a6' }));
-          return half;
-        })
-        : [place(sprite('station/grill.png', { w: 112, h: 64, bg: '#8494a6' }), 7, 0, 112, 64)];
-      return body.concat(s.grill.map((g, i) => {
-        const node = place(el('div', `slot${g ? ' on' : ''}`), wide ? i * 45 - 2 : 13 + i * 51, 4, wide ? 46 : 50, 66);
+        ? place(sprite('station/grill3.png', { w: 134, h: 64, bg: '#8494a6' }), -1, 0, 134, 64)
+        : place(sprite('station/grill.png', { w: 112, h: 64, bg: '#8494a6' }), 7, 0, 112, 64);
+      return [body, ...s.grill.map((g, i) => {
+        const node = place(el('div', `slot${wide ? ' narrow' : ''}`), wide ? 1 + i * 43 : 13 + i * 51, 4, wide ? 43 : 50, 66);
         node.dataset.drop = `slot:${i}`;
         if (!g) return node;
         node.dataset.drag = `grill:${i}`;
@@ -415,7 +410,7 @@ export function createPlayView(ctx) {
         gauge.append(el('s'));
         node.append(patty, gauge, el('span', 'hint', g.side === 0 ? '뒤집기' : `앞 ${names.name(g.sides[0])}`));
         return node;
-      }));
+      })];
     });
     s.grill.forEach((g, i) => {
       const needle = grill.querySelectorAll('.slot')[i]?.querySelector('s');
