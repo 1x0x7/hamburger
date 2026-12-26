@@ -1,4 +1,6 @@
-// 그림(assets/img)이 있으면 쓰고, 없으면 색 상자로 대신한다.
+// 그림(assets/img)이 있으면 쓰고, 없으면 임시 도트, 그것도 없으면 이름표로 대신한다.
+import { placeholder } from './placeholder.js';
+
 const ROOT = new URL('../../assets/img/', import.meta.url);
 const cache = new Map(); // path -> 'ok' | 'no' | Set(대기 중 요소)
 
@@ -17,6 +19,7 @@ export const color = (id) => COLORS[id] ?? '#8c8c9a';
 const show = (node, path) => {
   node.style.backgroundImage = `url("${new URL(path, ROOT)}")`;
   node.classList.add('img');
+  node.classList.remove('temp');
 };
 
 export function sprite(path, { w, h, bg, label = '', cls = '' }) {
@@ -29,6 +32,11 @@ export function sprite(path, { w, h, bg, label = '', cls = '' }) {
     const text = document.createElement('i');
     text.textContent = label;
     node.append(text);
+  }
+  const temp = cache.get(path) !== 'ok' && placeholder(path, bg);
+  if (temp) {
+    node.style.backgroundImage = `url("${temp}")`;
+    node.classList.add('temp');
   }
   const state = cache.get(path);
   if (state === 'ok') show(node, path);

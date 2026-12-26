@@ -1,3 +1,5 @@
+import { sprite } from './sprites.js';
+
 export function el(tag, cls = '', text = '') {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
@@ -30,3 +32,9 @@ export const clock = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
+
+export function stars(count) {
+  const node = el('span', 'stars');
+  for (let i = 0; i < 5; i++) node.append(sprite('ui/star.png', { w: 16, h: 16, bg: '#f7c23c', cls: i < count ? '' : 'off' }));
+  return node;
+}

@@ -2,6 +2,7 @@
 import { createGame, SAVE_KEY } from './game/index.js';
 import { loadSound } from './ui/loader.js';
 import { createApp } from './ui/app.js';
+import { installPixels } from './ui/pixels.js';
 
 function readSave() {
   try {
@@ -11,8 +12,15 @@ function readSave() {
   }
 }
 
+// 도트 글꼴이 준비된 뒤 그린다. 늦거나 실패해도 게임은 시작한다.
+const fonts = () => Promise.race([
+  Promise.all(['8px Galmuri7', '10px Galmuri9', 'bold 12px Galmuri11'].map((f) => document.fonts.load(f, '햄'))).catch(() => {}),
+  new Promise((done) => { setTimeout(done, 2500); }),
+]);
+
 async function start() {
-  const sound = await loadSound();
+  installPixels();
+  const [sound] = await Promise.all([loadSound(), fonts()]);
   const game = createGame({ save: readSave(), random: Math.random });
 
   // 저장은 closed·ready에서만 한다.

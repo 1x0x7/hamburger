@@ -1,5 +1,5 @@
 // 영업 전, 정산, 상점, 트럭 도착 화면.
-import { el, button, update, won } from './dom.js';
+import { el, button, update, won, stars } from './dom.js';
 import { sprite, color } from './sprites.js';
 
 export function createScreens(ctx) {
@@ -15,11 +15,21 @@ export function createScreens(ctx) {
   let ordered = {}; // 내일 올 수량. state에는 없고 저장 데이터의 pending에 있다.
   let truckTimer;
 
+  const box = (children) => {
+    const node = el('div', 'panel');
+    node.append(...children);
+    return node;
+  };
+
   function ready(s) {
     return [
-      el('h1', '', '햄버거 가게'),
-      el('p', '', `${s.day}일차 · ${won(s.money)} · ${'★'.repeat(s.stars)}`),
-      button('영업 시작', 'btn big', () => act('startDay', {}, 'click')),
+      el('div', 'sign', '햄버거 가게'),
+      box([
+        el('p', 'today', `${s.day}일차`),
+        el('p', '', `가진 돈 ${won(s.money)}`),
+        stars(s.stars),
+        button('영업 시작', 'btn big', () => act('startDay', {}, 'click')),
+      ]),
     ];
   }
 
@@ -34,11 +44,19 @@ export function createScreens(ctx) {
     row('환불', `-${won(r.refunds)}`);
     row('외상 갚음', `-${won(r.debtPaid)}`);
     row('남은 돈', won(s.money));
-    return [
+    return box([
       el('h2', '', `${s.day}일차 정산`),
       table,
       button('상점으로', 'btn big', () => { view = 'shop'; ctx.play('click'); }),
-    ];
+    ]);
+  }
+
+  // 원래 크기로만 그려 도트 굵기를 맞춘다.
+  function shopIcon({ id, type }) {
+    if (type === 'side') return sprite(`side/${id}.png`, { w: 32, h: 32, bg: color(id) });
+    if (id.startsWith('patty_')) return sprite(`patty/${id}_raw.png`, { w: 48, h: 24, bg: color('raw') });
+    if (type === 'ingredient') return sprite(`ing/${id}.png`, { w: 48, h: 16, bg: color(id) });
+    return el('span', 'tag', { machine: '기계', upgrade: '확장', decor: '장식' }[type] ?? '');
   }
 
   function shopCard(s, item) {
@@ -46,12 +64,12 @@ export function createScreens(ctx) {
     const locked = !item.owned && item.starReq > s.stars;
     const card = el('div', `card${locked ? ' locked' : ''}`);
     const icon = item.type === 'menu'
-      ? sprite(`burger/${item.id.slice(5)}.png`, { w: 24, h: 24, bg: color('bun_top') })
-      : sprite(item.type === 'side' ? `side/${item.id}.png` : `ing/${item.id}.png`, { w: 24, h: 12, bg: color(item.id) });
+      ? sprite('ing/bun_top.png', { w: 48, h: 16, bg: color('bun_top') })
+      : shopIcon(item);
     const info = el('div', 'info');
     info.append(el('b', '', names.shopItem(item)));
     const note = locked ? `★${item.starReq}부터`
-      : stockable ? `개당 ${won(item.price)} · 재고 ${s.stock[item.id] ?? 0}${ordered[item.id] ? ` (+${ordered[item.id]})` : ''}`
+      : stockable ? `${won(item.price)} · ${s.stock[item.id] ?? 0}개${ordered[item.id] ? `+${ordered[item.id]}` : ''}`
       : item.owned ? '' : won(item.price);
     info.append(el('small', '', note));
     card.append(icon, info);
@@ -72,11 +90,13 @@ export function createScreens(ctx) {
     s.shop
       .filter((it) => (it.type === 'ingredient' || it.type === 'side') === (tab === 'stock'))
       .forEach((it) => list.append(shopCard(s, it)));
-    const next = button('다음 날 ▶', 'btn big', () => {
+    const next = button('다음 날', 'btn big', () => {
       view = 'summary';
       act('nextDay', {}, 'click');
     });
-    return [head, list, el('p', 'note', '산 재료는 내일 아침 트럭으로 와요'), next];
+    const foot = el('div', 'shop-foot');
+    foot.append(el('p', 'note', '산 재료는 내일 아침 트럭으로 와요'), next);
+    return [head, list, foot];
   }
 
   return {

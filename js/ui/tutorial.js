@@ -19,8 +19,8 @@ export function createTutorial(ctx, stage) {
   root.hidden = true;
   const ring = el('div', 'ring');
   const hand = el('div', 'hand');
-  hand.append(sprite('ui/hand.png', { w: 32, h: 32, bg: 'transparent', label: '☝' }));
-  const card = el('div', 'tip');
+  hand.append(sprite('ui/hand.png', { w: 32, h: 32, bg: '#ffe0c0', label: '☝' }));
+  const card = el('div', 'tip panel');
   const text = el('p');
   const next = button('다음', 'btn', () => go(step + 1));
   const skip = button('건너뛰기', 'btn gray', () => done());

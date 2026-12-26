@@ -19,9 +19,18 @@ export function createApp({ stage, game, sound, persist }) {
   sound.setMuted(muted);
 
   function fit() {
-    const box = document.getElementById('viewport').getBoundingClientRect();
-    scale = Math.min(box.width / 480, box.height / 270);
-    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    const view = document.getElementById('viewport');
+    const box = view.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const full = Math.min(box.width / 480, box.height / 270);
+    // 도트 하나가 기기 픽셀의 정수배가 되게 한다. 그러면 화면이 너무 작아질 때만 꽉 채운다.
+    const whole = Math.floor(full * dpr + 0.001) / dpr;
+    scale = whole >= full * 0.85 ? whole : full;
+    const snap = (n) => Math.round(n * dpr) / dpr;
+    stage.style.left = `${snap((box.width - 480 * scale) / 2)}px`;
+    stage.style.top = `${snap((box.height - 270 * scale) / 2)}px`;
+    stage.style.transform = `scale(${scale})`;
+    view.style.setProperty('--tile', `${snap(32 * scale)}px`);
   }
   addEventListener('resize', fit);
   addEventListener('orientationchange', fit);
@@ -98,7 +107,7 @@ export function createApp({ stage, game, sound, persist }) {
         break;
       }
       case 'moneyChanged': if (ev.delta > 0) play('coin'); break;
-      case 'starsChanged': play('star'); toast(`평판 ${'★'.repeat(ev.stars)}`); break;
+      case 'starsChanged': play('star'); toast(`평판 ★${ev.stars}`); break;
       case 'stockEmpty': toast(`${names.name(ev.id)} 재고가 바닥났어요`); break;
       case 'deliveryOffered': play('click'); break;
       case 'deliveryEnded':
