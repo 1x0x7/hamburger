@@ -60,6 +60,7 @@ export function createApp({ stage, game, sound, persist }) {
 
   const ctx = {
     game, names, act, toast, play, stage,
+    guide: null, // 튜토리얼이 설명 중인 큰 버튼 이름
     dismissed: false, // 보내기로 나간 손님인지(대사 구분)
     state: () => game.getState(),
     toggleMute() {
@@ -73,7 +74,7 @@ export function createApp({ stage, game, sound, persist }) {
   const playView = createPlayView(ctx);
   const screens = createScreens(ctx);
   const tutorial = createTutorial(ctx, stage);
-  stage.append(playView.root, screens.root, tutorial.root, toastLayer);
+  stage.append(playView.root, screens.root, playView.mute, tutorial.root, toastLayer);
 
   setupDrag(stage, {
     getScale: () => scale,

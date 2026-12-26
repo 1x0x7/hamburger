@@ -28,6 +28,7 @@ export function update(node, sig, build) {
 }
 
 export const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+export const minus = (n) => (n > 0 ? `-${won(n)}` : won(0));
 export const clock = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

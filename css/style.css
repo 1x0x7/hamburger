@@ -44,7 +44,7 @@ b, h1, h2, h3 { font-weight: 400; }
 
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: none; }
 .btn { --skin: var(--btn); --fill: var(--btn-fill); min-width: 32px; min-height: 24px; padding: 0 4px 1px; color: var(--cream); text-shadow: 0 1px #17503f, 0 -1px #17503f, 1px 0 #17503f, -1px 0 #17503f; position: relative; white-space: nowrap; }
-.btn::after { content: ""; position: absolute; inset: -6px -2px; } /* 터치 영역을 그림보다 크게 */
+.btn::after { content: ""; position: absolute; inset: -7px -2px; } /* 터치 영역을 그림보다 크게 */
 .btn.gray { --skin: var(--btn-gray); --fill: var(--btn-gray-fill); text-shadow: 0 1px #5a4844, 0 -1px #5a4844, 1px 0 #5a4844, -1px 0 #5a4844; }
 .btn:active:not(:disabled) { transform: translateY(1px); filter: brightness(.88); }
 .btn.big { min-width: 120px; min-height: 32px; font: var(--bold); }
@@ -75,10 +75,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .hud .hot { color: var(--accent); }
 .stars { display: inline-flex; gap: 2px; }
 .money { color: var(--gold); }
-.play > .mute { position: absolute; z-index: 3; }
+.mute { position: absolute; z-index: 16; }
 .mute span { position: absolute; left: -1px; top: -3px; width: 16px; height: 16px; background: var(--sound-on); }
 .mute.off span { background: var(--sound-off); }
-.mute::after { content: ""; position: absolute; inset: -11px -8px; }
+.mute::after { content: ""; position: absolute; inset: -11px -9px; }
 .play > .debt { --skin: var(--dark-skin); --fill: var(--dark-skin-fill); z-index: 3; display: flex; align-items: center; justify-content: center; font: var(--small); color: #ffb08a; }
 
 .play > .queue { z-index: 1; pointer-events: none; }
@@ -103,7 +103,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .order-item.side:first-child { left: 28px; top: 14px; }
 .order-window .price { position: absolute; right: 0; top: 60px; font: var(--small); color: var(--accent); }
 .btn.small { position: absolute; right: -2px; top: 39px; min-width: 40px; min-height: 18px; padding: 0 1px; font: var(--small); }
-.close { position: absolute; right: -8px; top: -8px; width: 30px; height: 24px; padding: 4px 0 0 10px; font: var(--bold); color: var(--accent); }
+.btn.small::after { inset: -10px -4px; }
+.close { position: absolute; right: -8px; top: -8px; width: 34px; height: 32px; padding: 0 0 6px 12px; font: var(--bold); color: var(--accent); }
 
 .play > .delivery-box { z-index: 3; display: flex; align-items: center; justify-content: space-between; white-space: nowrap; }
 .delivery-text { display: flex; flex-direction: column; font: var(--small); color: var(--ink-dim); }
@@ -127,9 +128,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .toaster { cursor: pointer; }
 .toaster b { position: absolute; left: 26px; bottom: -4px; transform: translateX(-50%); font: var(--small); white-space: nowrap; pointer-events: none; }
 .toaster .bar { position: absolute; left: 4px; bottom: -1px; width: 44px; }
-.toasted { display: flex; flex-direction: column; justify-content: space-between; }
-.toasted-bun { position: relative; height: 24px; cursor: grab; }
+.toasted-bun { position: absolute; left: 0; top: 32px; width: 46px; height: 32px; cursor: grab; }
 .toasted-bun .spr { position: absolute; left: -1px; bottom: -6px; }
+.toasted-bun.bun_top { top: 0; }
+.toasted-bun.bun_top .spr { bottom: -12px; }
 .bar { height: 7px; background: var(--dark); border: 1px solid var(--dark); }
 .bar i { display: block; height: 100%; width: 0; background: #5cc870; }
 
@@ -203,14 +205,20 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .shop-list .btn { touch-action: pan-y; }
 .card { --skin: var(--board); --fill: var(--board-fill); display: flex; align-items: center; gap: 6px; padding: 0 2px; }
-.shop-list.store { grid-auto-rows: 50px; }
-.icon { position: relative; flex: none; width: 64px; height: 46px; overflow: hidden; }
+/* 가게 탭: 여덟 칸이 스크롤 없이 다 보이게 세 줄로 */
+.shop-list.store { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 50px; }
+.store .card { position: relative; gap: 4px; }
+.store .info { align-self: flex-start; gap: 5px; padding-top: 3px; }
+.store .btn, .store .owned { position: absolute; right: 1px; bottom: 1px; }
+.store .owned { bottom: 5px; }
+.icon { position: relative; flex: none; width: 48px; height: 46px; overflow: hidden; }
+.icon.wide { width: 64px; }
 .icon .spr { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .card > .spr { width: 48px; }
 .card .info { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; white-space: nowrap; }
 .card small { font: var(--small); color: var(--dim); }
 .card .btn { min-width: 40px; min-height: 26px; }
-.card .btn::after { inset: -3px; }
+.card .btn::after { inset: -6px -3px; }
 .card.locked { filter: brightness(.55); }
 .owned { color: #a6e07a; padding: 0 6px; }
 .note { font: var(--small); color: var(--dim); }
