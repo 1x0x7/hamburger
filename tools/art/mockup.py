@@ -1,138 +1,167 @@
-"""480×270 전체 화면 목업. 화면에 쓴 그림은 assets/img에도 저장한다. 실행: python3 tools/art/mockup.py"""
+"""480×270 전체 화면 목업. 실행: python3 tools/art/mockup.py  (결과: tools/art/preview.png)
+
+빛은 두 장의 덮개로 낸다: light(곱하기) → glow(더하기 계열 screen). UI는 그 위에 올린다.
+"""
 from pathlib import Path
 import numpy as np
-from PIL import Image
-import kitchen as kt
-from animals import ANIMALS, MOODS
-from food import COOK, LAYER_STEP, RECIPE, burger, ingredient, patty_beef_grill
-from px import Px
+from PIL import Image, ImageDraw, ImageFont
+import props as pr
+import ui
+from critters import CAST
+from engine import C, S
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE.parents[1] / 'assets' / 'img'
-FONT = {'0': '.##.#..##..##..##..#.##.', '1': '..#..##...#...#...#..###', '2': '.##.#..#...#..#..#..####', '3': '###....#.##....##..#.##.',
-        '4': '#..##..##..#####...#...#', '5': '#####...###....##..#.##.', '6': '.##.#...###.#..##..#.##.', '7': '####...#..#..#...#...#..',
-        '8': '.##.#..#.##.#..##..#.##.', '9': '.##.#..##..#.###...#.##.', ':': '.....#...#.......#...#..', ',': '.................#...#..',
-        'D': '###.#..##..##..##..####.', 'A': '.##.#..##..######..##..#', 'Y': '#..##..#.##...#...#...#.', ' ': '.' * 24, '+': '.....#..###..#..........'}
-
-
-def save(px, name):
-    f = OUT / f'{name}.png'
-    f.parent.mkdir(parents=True, exist_ok=True)
-    px.img().save(f)
-    return px.img()
+W, H = 480, 270
 
 
 def nine(im, w, h, b=8):
-    """9-slice 늘리기."""
-    out = Image.new('RGBA', (w, h))
-    s = im.width
-    xs = ((0, b, 0, b), (b, s - b, b, w - b), (s - b, s, w - b, w))
-    ys = ((0, b, 0, b), (b, s - b, b, h - b), (s - b, s, h - b, h))
-    for a, c, x0, x1 in xs:
-        for d, e, y0, y1 in ys:
+    out, s = Image.new('RGBA', (w, h)), im.width
+    for a, c, x0, x1 in ((0, b, 0, b), (b, s - b, b, w - b), (s - b, s, w - b, w)):
+        for d, e, y0, y1 in ((0, b, 0, b), (b, s - b, b, h - b), (s - b, s, h - b, h)):
             if x1 > x0 and y1 > y0:
                 out.paste(im.crop((a, d, c, e)).resize((x1 - x0, y1 - y0), Image.NEAREST), (x0, y0))
     return out
 
 
-def text(scr, x, y, s, c='#3a1a1c'):
-    for ch in s:
-        for i, v in enumerate(FONT[ch]):
-            if v == '#':
-                scr.putpixel((x + i % 4, y + i // 4), (*[int(c[k:k + 2], 16) for k in (1, 3, 5)], 255))
-        x += 3 if ch in ':,' else 5
+def glows():
+    """(x, y, 반경x, 반경y, 색, 세기)"""
+    warm = (255, 178, 92)
+    out = [(x, pr.ZW * float(S) + 8 * float(S) - y * float(C), 96, 84, warm, .95) for x, y in pr.LANTERNS]
+    out += [(214, 212, 118, 78, (255, 206, 140), 1.0),     # 조립대 위 등
+            (64, 226, 96, 62, (255, 168, 104), .85),        # 패티 색이 보이게 옅게
+            (66, 172, 90, 50, (255, 190, 130), .5),        # 그릴 불빛
+            (186, 104, 70, 60, (255, 214, 160), .75),      # 응대 손님
+            (376, 212, 130, 84, (255, 200, 140), .95),
+            (340, 104, 170, 60, (255, 190, 130), .6),
+            (236, 40, 80, 60, (92, 140, 220), .55), (424, 40, 34, 40, (92, 140, 220), .4)]
+    return out
 
 
-def tint(im, c, k):
-    a = np.array(im).astype(float)
-    a[..., :3] *= (1 - k) + np.array(c) / 255 * k  # 곱하기: 검정은 검정으로
+def lightmap():
+    y, x = np.mgrid[0:H, 0:W].astype(float)
+    a = np.zeros((H, W, 3)) + np.array([116, 98, 148])
+    for gx, gy, rx, ry, c, k in glows():
+        d = np.hypot((x - gx) / rx, (y - gy) / ry)
+        f = np.clip(1 - d, 0, 1) ** 1.25 * k
+        f = np.round(f * 14) / 14        # 도트에 어울리게 단계로
+        a += f[..., None] * np.array(c) * .95
+    return np.clip(a, 0, 255)
+
+
+def bloom():
+    y, x = np.mgrid[0:H, 0:W].astype(float)
+    a = np.zeros((H, W, 3))
+    L = [(lx, pr.ZW * float(S) + 5 - (ly + 1) * float(C), 34, (255, 150, 60), .62) for lx, ly in pr.LANTERNS]
+    L += [(34, 226, 38, (255, 90, 30), .16), (92, 226, 38, (255, 90, 30), .16), (33, 170, 20, (255, 110, 40), .22)]
+    for gx, gy, r, c, k in L:
+        f = np.clip(1 - np.hypot(x - gx, y - gy) / r, 0, 1) ** 2 * k
+        a += (np.round(f * 16) / 16)[..., None] * np.array(c)
+    return np.clip(a, 0, 255)
+
+
+def shade(scr, x, y, rx, ry, k=.42):
+    a = np.array(scr).astype(float)
+    yy, xx = np.mgrid[0:H, 0:W]
+    m = ((xx + .5 - x) / rx) ** 2 + ((yy + .5 - y) / ry) ** 2 <= 1
+    a[m, :3] = a[m, :3] * (1 - k) + np.array([24, 8, 40]) * k
     return Image.fromarray(a.astype(np.uint8))
 
 
-def shadow(scr, x, y, rx, ry, k=110):
-    im = Image.new('RGBA', scr.size)
-    yy, xx = np.mgrid[0:scr.height, 0:scr.width]
-    a = np.array(im)
-    a[(((xx - x) / rx) ** 2 + ((yy - y) / ry) ** 2) <= 1] = (20, 8, 30, k)
-    scr.alpha_composite(Image.fromarray(a))
+def text(scr, x, y, s, c, size=16, edge=None):
+    f = ImageFont.truetype('/usr/share/fonts/opentype/unifont/unifont_jp.otf', size)
+    m = Image.new('1', (W, H))
+    ImageDraw.Draw(m).text((x, y), s, font=f, fill=1)
+    m = np.array(m)
+    a = np.array(scr)
+    if edge:
+        e = np.zeros_like(m)
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1)):
+            e |= np.roll(np.roll(m, dx, 1), dy, 0)
+        a[e] = (*pr_rgb(edge), 255)
+    a[m] = (*pr_rgb(c), 255)
+    return Image.fromarray(a)
+
+
+def pr_rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
 
 def main():
-    scr = save(kt.shop(), 'bg/shop').copy()
-    pn, bt = save(kt.panel(), 'ui/panel'), save(kt.button(), 'ui/button')
-    st = {n: save(f(), f'station/{n}') for n, f in
-          (('grill', kt.grill), ('toaster', kt.toaster), ('drink', kt.drink), ('counter', kt.board), ('trash', kt.trash))}
-    ic = {n: save(getattr(kt, n)(), f'ui/{n}') for n in ('heart', 'coin', 'star')}
-    cup = save(kt.cup('full'), 'ui/cup_full')
-    save(kt.cup('empty'), 'ui/cup_empty')
-    names = ['bun_top', 'bun_bottom', 'cheese', 'lettuce', 'tomato', 'sauce_ketchup', 'sauce_mayo', 'sauce_bulgogi']
-    ing = {n: save(ingredient(n), f'ing/{n}') for n in names}
-    for n in ('bun_top', 'bun_bottom'):
-        ing[n + '_toasted'] = save(ingredient(n, True), f'ing/{n}_toasted')
-    ing['patty_beef'] = save(ingredient('patty_beef'), 'ing/patty_beef')
-    pat = {c: save(patty_beef_grill(c), f'patty/patty_beef_{c}') for c in COOK}
-    bur = {(b, t): save(burger(b, t), f'burger/{b}' + ('_toasted' if t else '')) for b in RECIPE for t in (False, True)}
-    cus = {(a, m): save(f(m).lamplight(), f'customer/{a}_{m}') for a, f in ANIMALS.items() for m in MOODS}
+    scr = pr.shop()
 
-    # 손님 줄: 뒤 손님은 조금 어둡게
-    for i, a in reversed(list(enumerate(('cat', 'dog', 'sheep', 'hamster', 'cat')))):
-        x = 226 + i * 47
-        shadow(scr, x + 32, 135, 25, 3)
-        scr.alpha_composite(tint(cus[a, 'wait'], (90, 50, 110), .20 + i * .07), (x, 72))
-    shadow(scr, 184, 136, 27, 3, 130)
-    scr.alpha_composite(cus['tiger', 'happy'], (152, 73))
+    def put(im, x, y):
+        scr.alpha_composite(im, (x, y))
+
+    # 손님: 일자 줄. 맨 왼쪽이 응대 손님
+    for i, (n, x) in enumerate(zip(('cat', 'rabbit', 'panda', 'tiger', 'sheep', 'dog'), (148, 206, 259, 311, 362, 418))):
+        scr = shade(scr, x + 32, 127, 17, 6)
+        put(CAST[n]('happy' if i == 0 else 'wait'), x, 68)
+
+    # 왼쪽: 토스터, 그릴
+    scr = shade(scr, 36, 189, 25, 9)
+    scr.alpha_composite(pr.toaster(), (12, 151))
+    scr = shade(scr, 68, 241, 62, 20)
+    scr.alpha_composite(pr.grill(), (10, 195))
+    for x, c in ((41, 'raw'), (92, 'perfect')):
+        m = pr.Model()
+        pr.layer(m, 'patty_beef', cook=c)
+        scr.alpha_composite(m.render(48, 32, 24, 17), (x - 24, 206))
+    # 튀김기 자리는 비워 두고 쓰레기통
+    scr = shade(scr, 112, 183, 14, 6)
+    scr.alpha_composite(pr.trash(), (96, 156))
+
+    # 가운데: 조립대와 버거, 콜라
+    scr = shade(scr, 217, 224, 50, 16)
+    scr.alpha_composite(pr.board(), (168, 202))
+    scr.alpha_composite(pr.stack(['bun_bottom', 'patty_beef', 'cheese', 'lettuce', 'tomato'], 64, 64, 47, True), (184, 166))
+    top = pr.stack(['bun_top'], 64, 64, 47, True)
+    scr.alpha_composite(top, (184, 131))
+    scr = shade(scr, 160, 190, 9, 4)
+    scr.alpha_composite(pr.cup(), (143, 164))
+
+    # 오른쪽: 재료통 6개 + 소스통 3개, 음료
+    for i, n in enumerate(('bun_top', 'bun_bottom', 'patty_beef', 'cheese', 'lettuce', 'tomato')):
+        x, y = 296 + (i % 3) * 42, 196 + (i // 3) * 33
+        scr = shade(scr, x + 21, y + 26, 21, 8)
+        scr.alpha_composite(pr.bin_of(n), (x, y))
+    for i, n in enumerate(pr.SAUCE):
+        x = 304 + i * 42
+        scr = shade(scr, x + 13, 192, 13, 5)
+        scr.alpha_composite(pr.bottle(n), (x, 157))
+    scr = shade(scr, 450, 232, 24, 12)
+    scr.alpha_composite(pr.drink(), (426, 178))
+    scr.alpha_composite(pr.cup(False), (434, 200))
+
+    # 조명
+    a = np.array(scr).astype(float)
+    a[..., :3] = a[..., :3] * lightmap() / 255
+    b = bloom()
+    a[..., :3] = 255 - (255 - a[..., :3]) * (255 - b) / 255
+    scr = Image.fromarray(a.astype(np.uint8))
+
+    # UI
+    pn, bt = ui.panel(), ui.button()
+    scr.alpha_composite(nine(pn, 104, 26), (3, 3))
+    scr = text(scr, 12, 8, '3일', '#ffe7b0')
+    scr = text(scr, 50, 8, '01:42', '#ff9a5c')
+    scr.alpha_composite(nine(pn, 50, 26), (344, 3))
+    scr.alpha_composite(ui.star(), (352, 8))
+    scr.alpha_composite(ui.star(), (370, 8))
+    scr.alpha_composite(nine(pn, 82, 26), (395, 3))
+    scr.alpha_composite(ui.coin(), (402, 8))
+    scr = text(scr, 420, 8, '12,500', '#ffe7b0')
+    # 주문표
+    scr = shade(scr, 72, 130, 46, 3, .3)
+    scr.alpha_composite(ui.ticket(92, 98), (26, 33))
+    scr.alpha_composite(pr.stack(['bun_bottom', 'sauce_mayo', 'patty_beef', 'tomato', 'lettuce', 'bun_top'], 64, 64, 46, True), (22, 33))
+    scr.alpha_composite(pr.cup(), (82, 58))
+    scr = text(scr, 32, 93, '구움', '#b03a1e')
+    scr = text(scr, 32, 109, '치즈 추가', '#3a1a26')
     for i in range(5):
-        h = ic['heart'] if i < 4 else tint(ic['heart'], (60, 30, 60), .85)
-        scr.alpha_composite(h, (150 + i * 14, 58))
-    # 주문 창
-    scr.alpha_composite(nine(pn, 88, 84), (58, 42))
-    scr.alpha_composite(bur['cheese', True], (64, 40))
-    scr.alpha_composite(cup.resize((32, 32)), (112, 90))
-    # 위쪽 정보
-    scr.alpha_composite(nine(pn, 86, 24), (4, 3))
-    text(scr, 14, 12, 'DAY 3')
-    text(scr, 54, 12, '01:42', '#a8321e')
-    scr.alpha_composite(nine(pn, 76, 24), (400, 3))
-    scr.alpha_composite(ic['coin'], (406, 7))
-    text(scr, 427, 12, '128,500')
-    scr.alpha_composite(nine(pn, 48, 24), (348, 3))
-    for i in range(2):
-        scr.alpha_composite(ic['star'], (355 + i * 17, 7))
-
-    # 왼쪽: 토스터, 패티, 그릴
-    shadow(scr, 30, 197, 24, 4)
-    scr.alpha_composite(st['toaster'], (8, 150))
-    scr.alpha_composite(nine(pn, 60, 38), (66, 158))
-    scr.alpha_composite(pat['raw'], (72, 165))
-    shadow(scr, 64, 262, 60, 4)
-    scr.alpha_composite(st['grill'], (8, 199))
-    scr.alpha_composite(pat['raw'], (13, 209))
-    scr.alpha_composite(pat['perfect'], (67, 209))
-    # 가운데: 조립대
-    shadow(scr, 230, 233, 54, 7, 120)
-    scr.alpha_composite(st['counter'], (182, 203))
-    shadow(scr, 230, 219, 27, 4, 120)
-    for i, n in enumerate(('bun_bottom_toasted', 'patty_beef', 'cheese', 'lettuce', 'tomato')):
-        scr.alpha_composite(ing[n], (206, 204 - i * LAYER_STEP))
-    scr.alpha_composite(ing['bun_top_toasted'], (206, 170))
-    scr.alpha_composite(nine(bt, 64, 24), (198, 238))
-    scr.alpha_composite(ic['star'], (222, 240))
-    scr.alpha_composite(st['trash'], (144, 226))
-    # 쟁반의 콜라
-    shadow(scr, 300, 256, 15, 3)
-    scr.alpha_composite(cup, (284, 226))
-    # 오른쪽: 재료 8칸, 음료
-    for i, n in enumerate(names):
-        x, y = 331 + (i % 2) * 49, 153 + (i // 2) * 27
-        scr.alpha_composite(nine(pn, 49, 27), (x, y))
-        box = ing[n].getbbox()
-        scr.alpha_composite(ing[n], (x + 1, y + 13 - (box[1] + box[3]) // 2))
-    shadow(scr, 455, 220, 22, 4)
-    scr.alpha_composite(st['drink'], (431, 156))
-    scr.alpha_composite(save(kt.cup('empty'), 'ui/cup_empty'), (439, 182))
-    scr.alpha_composite(nine(bt, 44, 32), (433, 226))
-    scr.alpha_composite(ic['coin'], (447, 231))
-    scr.resize((1440, 810), Image.NEAREST).save(HERE / 'preview.png')
+        scr.alpha_composite(ui.heart(i < 4), (150 + i * 14, 58))
+    scr.alpha_composite(nine(bt, 64, 26), (184, 239))
+    scr = text(scr, 200, 242, '서빙', '#fffbe0', edge='#0f4a48')
+    scr.resize((W * 3, H * 3), Image.NEAREST).save(HERE / 'preview.png')
 
 
 if __name__ == '__main__':
