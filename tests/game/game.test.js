@@ -333,3 +333,21 @@ test('긴급 배달 대기 목록: state.incoming', () => {
   assert.deepEqual(game.getState().incoming, []);
   assert.equal(game.getState().stock.patty_beef, 16);
 });
+
+test('토스터에 남은 구운 빵 버리기', () => {
+  const { game } = setup();
+  must(game, { type: 'startDay' });
+  const discard = () => game.dispatch({ type: 'trash', target: 'toaster' });
+  assert.equal(discard().reason, 'slot_empty');
+  must(game, { type: 'toastStart' });
+  assert.equal(discard().reason, 'not_ready');
+  game.tick(4_000);
+  must(game, { type: 'addIngredient', id: 'bun_bottom', toasted: true });
+  const { stock } = game.getState();
+  assert.equal(discard().ok, true);
+  const state = game.getState();
+  assert.deepEqual(state.toaster, { status: 'empty', progress: 0, bottom: false, top: false });
+  assert.deepEqual(state.stock, stock, '재고는 돌려주지 않는다');
+  assert.equal(state.assembly.length, 1);
+  must(game, { type: 'toastStart' });
+});

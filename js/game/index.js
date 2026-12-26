@@ -408,6 +408,12 @@ export function createGame({ save = null, random = Math.random } = {}) {
           s.assembly = [];
           return ok();
         }
+        if (target === 'toaster') {
+          if (s.toaster.status === 'empty') return fail('slot_empty');
+          if (s.toaster.status === 'toasting') return fail('not_ready');
+          s.toaster = emptyToaster();
+          return ok();
+        }
         if (target !== 'tray' || !s.tray[index]) return fail('slot_empty');
         s.tray.splice(index, 1);
         return ok();
