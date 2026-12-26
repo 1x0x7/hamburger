@@ -32,6 +32,8 @@ export function createPlayView(ctx) {
   const hudDay = zone('hud panel', 3, 3, 104, 26);
   const hudStars = zone('hud panel', 344, 3, 50, 26);
   const hudMoney = zone('hud panel', 395, 3, 82, 26);
+  const closing = zone('closing', 190, 88, 130, 18);
+  closing.textContent = '마감 · 배달 마무리 중';
   const debt = zone('debt', 395, 30, 82, 12);
   const mute = button('', 'mute panel', () => ctx.toggleMute());
   mute.append(el('span'));
@@ -69,7 +71,8 @@ export function createPlayView(ctx) {
   const mainBtn = button('담기', 'btn main-btn', () => {
     const s = ctx.state();
     if (s.assembly.length) return act('plate', {}, 'drop');
-    if (s.queue[0]) serve(s.queue[0].order.id); // 배달은 배달 창에서 보낸다
+    if (s.queue[0]) return serve(s.queue[0].order.id);
+    toast(s.delivery?.accepted ? '배달 창의 배달을 눌러 주세요' : '손님이 없어요');
   });
   root.append(place(mainBtn, 184, 236, 64, 32));
 
@@ -561,6 +564,7 @@ export function createPlayView(ctx) {
     update(hudMoney, s.money, () => [
       sprite('ui/coin.png', { w: 16, h: 16, bg: '#f7c23c' }), el('span', '', Math.round(s.money).toLocaleString('ko-KR')),
     ]);
+    closing.hidden = !(over && !s.queue.length && s.delivery?.accepted);
     debt.hidden = !(s.debt > 0);
     if (!debt.hidden) update(debt, s.debt, () => el('span', '', `외상 ${won(s.debt)}`));
     mute.classList.toggle('off', ctx.muted());

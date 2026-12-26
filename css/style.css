@@ -36,7 +36,7 @@ b, h1, h2, h3 { font-weight: 400; }
 [hidden] { display: none !important; }
 
 /* 9-slice: 24×24 그림을 8px씩 자른다. border는 자리만 잡고 그림은 늘 8px로 그린다. */
-.panel, .btn, .bubble, .card, .toast, .sign, .debt, .truck > span:last-child {
+.panel, .btn, .bubble, .card, .toast, .sign, .debt, .closing, .truck > span:last-child {
   border: 3px solid transparent; image-rendering: pixelated;
   border-image: var(--skin) 8 fill / 8px; background: var(--fill) padding-box;
 }
@@ -79,6 +79,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .mute span { position: absolute; left: -1px; top: -3px; width: 16px; height: 16px; background: var(--sound-on); }
 .mute.off span { background: var(--sound-off); }
 .mute::after { content: ""; position: absolute; inset: -11px -9px; }
+.play > .closing { --skin: var(--paper); --fill: var(--paper-fill); z-index: 3; display: flex; align-items: center; justify-content: center; color: #5a3426; }
 .play > .debt { --skin: var(--dark-skin); --fill: var(--dark-skin-fill); z-index: 3; display: flex; align-items: center; justify-content: center; font: var(--small); color: #ffb08a; }
 
 .play > .queue { z-index: 1; pointer-events: none; }
