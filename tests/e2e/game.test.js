@@ -280,6 +280,154 @@ for (const profile of ['pc', 'phone']) {
       await q.close();
     });
 
+    test('M1: 배달 창이 열려 있어도 서빙은 손님에게, 배달은 버튼과 창 끌기로', async () => {
+      const p = await start({ save: star2() });
+      await startDay(p);
+      await waitDelivery(p);
+      await dismissAll(p);
+      await p.advance(4000);
+      await p.tap('.delivery-box .btn >> nth=0'); // 수락 → 배달 창이 열린다
+      assert.equal(await p.page.locator('.order-window').isVisible(), true);
+      const { queue, delivery } = await p.state();
+      await makeOrder(p, queue[0].order);
+      await p.tap('.main-btn');
+      assert.equal((await p.events('served')).at(-1)?.orderId, queue[0].order.id);
+      assert.ok((await p.state()).delivery, '배달은 그대로');
+
+      await makeOrder(p, delivery.order);
+      if (!(await p.page.locator('.order-window').isVisible())) await p.tap('.delivery-box .btn >> nth=0');
+      await shot(p, 'delivery-buttons');
+      await p.drag('[data-drag="tray:0"]', '.order-window');
+      assert.equal((await p.events('served')).at(-1).orderId, delivery.order.id);
+      assert.equal((await p.events('deliveryEnded')).at(-1).result, 'done');
+      assert.deepEqual(p.errors, []);
+      await p.close();
+    });
+
+    test('마감 뒤 배달: 조리해서 완료하면 정산', async () => {
+      const p = await lateDelivery(start, startDay);
+      let s = await p.state();
+      assert.equal(s.phase, 'open');
+      assert.equal(s.timeLeft, 0);
+      assert.equal(await p.page.locator('.closing').isVisible(), true);
+      await shot(p, 'closing');
+      const { order } = s.delivery;
+      await makeOrder(p, order);
+      await p.tap('.delivery-box .btn >> nth=1'); // 배달
+      s = await p.state();
+      assert.equal(s.phase, 'closed', JSON.stringify({ order, tray: s.tray, delivery: s.delivery }));
+      assert.equal((await p.events('deliveryEnded')).at(-1).result, 'done');
+      const { sales, tips, refunds } = s.summary;
+      assert.ok(sales >= order.price);
+      assert.equal(s.money, 40000 + sales + tips - refunds);
+      assert.deepEqual(p.errors, []);
+      await p.close();
+    });
+
+    test('마감 뒤 배달: 시간 초과면 정산, 불이익 없음', async () => {
+      const p = await lateDelivery(start, startDay);
+      const before = await p.state();
+      await p.advance(before.delivery.timeLeft + 300);
+      const s = await p.state();
+      assert.equal(s.phase, 'closed');
+      assert.equal(s.money, before.money);
+      assert.equal(s.repPoints, before.repPoints);
+      assert.equal((await p.events('deliveryEnded')).at(-1).result, 'expired');
+      assert.equal(await p.page.locator('.closing').isVisible(), false);
+      assert.deepEqual(p.errors, []);
+      await p.close();
+    });
+
+    test('마감 순간 미수락 배달 제안은 만료', async () => {
+      for (let seed = 1; ; seed++) {
+        assert.ok(seed <= 12, '마감 때 남은 제안을 만들지 못함');
+        const p = await start({ save: star2(), seed });
+        await startDay(p);
+        while ((await p.state()).timeLeft > 500) await p.advance(Math.min(1000, (await p.state()).timeLeft - 400));
+        const offered = Boolean((await p.state()).delivery);
+        if (offered) {
+          await p.advance(1000);
+          assert.equal((await p.state()).delivery, null);
+          assert.equal((await p.events('deliveryEnded')).at(-1).result, 'expired');
+        }
+        await p.close();
+        if (offered) break;
+      }
+    });
+
+    test('L1: 남은 구운 빵을 쓰레기통에 버린다', async () => {
+      const p = await start({ save: star2() });
+      await startDay(p);
+      const stockBefore = (await p.state()).stock.bun_top;
+      for (const source of ['[data-drag="toasted:bun_top"]', '.toaster']) {
+        await p.tap('.toaster');
+        await p.advance(4200);
+        await p.tap('[data-drag="toasted:bun_bottom"]');
+        await p.drag(source, '.trash');
+        const s = await p.state();
+        assert.equal(s.toaster.status, 'empty', source);
+        assert.equal(s.assembly.length, 1, '조립대는 그대로');
+        await p.drag('[data-drag="stack"]', '.trash');
+      }
+      assert.equal((await p.state()).stock.bun_top, stockBefore - 2);
+      assert.deepEqual(p.errors, []);
+      await p.close();
+    });
+
+    test('L2: 터치 영역 32px 이상', async () => {
+      const p = await start({ save: star2() });
+      await startDay(p);
+      await p.tap('.toaster');
+      await p.advance(4200);
+      await p.tap('.customer.front');
+      const small = () => p.page.evaluate(() => {
+        const k = document.getElementById('stage').getBoundingClientRect().width / 480;
+        return [...document.querySelectorAll('#stage [data-drag], #stage button')]
+          .filter((n) => n.getClientRects().length)
+          .map((n) => {
+            const r = n.getBoundingClientRect();
+            const a = getComputedStyle(n, '::after');
+            const extra = (v) => (a.content === 'none' ? 0 : -(parseFloat(v) || 0));
+            return [n.dataset.drag ?? `${n.className} ${n.textContent}`, r.width / k + extra(a.left) + extra(a.right), r.height / k + extra(a.top) + extra(a.bottom)];
+          })
+          .filter(([, w, h]) => w < 31.9 || h < 31.9);
+      });
+      assert.deepEqual(await small(), []);
+      // 겹친 구운 빵 두 개는 각각 눌린다.
+      await p.tap('[data-drag="toasted:bun_bottom"]');
+      await p.tap('[data-drag="toasted:bun_top"]');
+      assert.deepEqual((await p.state()).assembly.map((l) => l.id), ['bun_bottom', 'bun_top']);
+      await p.close();
+    });
+
+    test('L4·L5·L6: 음소거 버튼, 가게 탭 8칸, 0원', async () => {
+      const p = await start({ save: star2({ phase: 'closed', summary: { sales: 0, tips: 0, refunds: 0, debtPaid: 0, served: 0, left: 0 } }) });
+      const muted = () => p.page.evaluate(() => localStorage.getItem('hamburger:muted'));
+      await p.tap('.mute'); // 정산 화면
+      assert.equal(await muted(), '1');
+      assert.equal(await p.page.locator('.screen dl').textContent().then((t) => t.includes('-0원')), false);
+      await p.tap('.screen .btn.big');
+      // 상점: 탭 버튼의 왼쪽 끝을 눌러도 음소거가 아니라 탭이 눌려야 한다.
+      const hits = await p.page.evaluate(() => [...document.querySelectorAll('.shop-head .tab')].map((tab) => {
+        const r = tab.getBoundingClientRect();
+        return [0.04, 0.5, 0.96].every((f) => document.elementFromPoint(r.x + r.width * f, r.y + r.height / 2) === tab);
+      }));
+      await p.tap('.shop-head .tab >> nth=1');
+      await shot(p, 'shop-store');
+      const clipped = await p.page.evaluate(() => {
+        const list = document.querySelector('.shop-list').getBoundingClientRect();
+        const cards = [...document.querySelectorAll('.shop-list .card')];
+        return [cards.length, cards.filter((c) => c.getBoundingClientRect().bottom > list.bottom + 1).length];
+      });
+      assert.deepEqual(clipped, [8, 0]);
+      assert.deepEqual(hits, [true, true], '음소거 터치 영역이 상점 탭을 가림');
+      await p.tap('.shop-foot .btn');
+      await p.tap('.mute'); // 시작 화면
+      assert.equal(await muted(), '0');
+      assert.deepEqual(p.errors, []);
+      await p.close();
+    });
+
     test('그릴 3칸 업그레이드: 구매 → 세 칸 굽기 → 유지', async () => {
       const p = await start({ save: star2({ phase: 'closed', summary: { sales: 0, tips: 0, refunds: 0, debtPaid: 0, served: 0, left: 0 } }) });
       await p.tap('.screen .btn.big');
@@ -311,6 +459,35 @@ for (const profile of ['pc', 'phone']) {
 async function waitDelivery(p) {
   for (let i = 0; i < 100 && !(await p.state()).delivery; i++) await p.advance(1000);
   assert.ok((await p.state()).delivery, '배달 제안');
+}
+
+async function dismissAll(p) {
+  await p.page.evaluate(() => { while (window.__game.getState().queue.length) window.__game.dispatch({ type: 'dismiss' }); });
+}
+
+/** 수락한 배달을 남긴 채 영업 시간을 넘긴다. 만들 시간이 남는 배달이 올 때까지 앞선 제안은 거절한다. */
+async function lateDelivery(start, startDay) {
+  for (let seed = 1; seed <= 12; seed++) {
+    const p = await start({ save: star2(), seed });
+    await startDay(p);
+    for (let s = await p.state(); s.timeLeft > 0; s = await p.state()) {
+      const d = s.delivery;
+      if (d && !d.accepted) {
+        if (d.timeLeft - s.timeLeft >= 15_000 * d.order.items.length) {
+          await p.tap('.delivery-box .btn >> nth=0');
+          await p.tap('.close');
+          await p.advance((await p.state()).timeLeft + 200);
+          await dismissAll(p);
+          await p.advance(100);
+          return p;
+        }
+        await p.tap('.delivery-box .btn.gray');
+      }
+      await p.advance(Math.min(2000, s.timeLeft));
+    }
+    await p.close();
+  }
+  throw new Error('마감 뒤까지 남는 배달을 만들지 못함');
 }
 
 const BURGER_FILLINGS = { basic: ['patty_beef', 'sauce_ketchup'], cheese: ['patty_beef', 'cheese', 'sauce_ketchup'] };
