@@ -1,5 +1,6 @@
 // 그림(assets/img)이 있으면 쓰고, 없으면 임시 도트, 그것도 없으면 이름표로 대신한다.
 import { placeholder } from './placeholder.js';
+import { ellipse } from './pixels.js';
 
 const ROOT = new URL('../../assets/img/', import.meta.url);
 const cache = new Map(); // path -> 'ok' | 'no' | Set(대기 중 요소)
@@ -50,4 +51,27 @@ export function sprite(path, { w, h, bg, label = '', cls = '' }) {
     img.src = new URL(path, ROOT);
   }
   return node;
+}
+
+// 물건 밑 옅은 타원 그림자(계약: UI가 그린다)
+export function shadow(x, y, rx, ry) {
+  const node = document.createElement('span');
+  node.className = 'shadow';
+  Object.assign(node.style, {
+    left: `${x - rx}px`, top: `${y - ry}px`, width: `${rx * 2}px`, height: `${ry * 2}px`, backgroundImage: `url("${ellipse(rx, ry)}")`,
+  });
+  return node;
+}
+
+// 재료 한 겹 높이(px). 아트의 ing/offsets.json이 오면 그 값을 쓴다.
+const offsets = {
+  bun_bottom: 5, bun_top: 11, patty_beef: 4, patty_chicken: 4, patty_shrimp: 4, cheese: 2, lettuce: 2, tomato: 2,
+  sauce_ketchup: 1, sauce_mayo: 1, sauce_bulgogi: 1, sauce_bbq: 1, sauce_mustard: 1, sauce_chili: 1,
+};
+export const offset = (id) => offsets[id] ?? 2;
+export async function loadOffsets() {
+  try {
+    const res = await fetch(new URL('ing/offsets.json', ROOT));
+    if (res.ok) Object.assign(offsets, await res.json());
+  } catch { /* 없으면 임시값 */ }
 }

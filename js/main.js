@@ -3,6 +3,7 @@ import { createGame, SAVE_KEY } from './game/index.js';
 import { loadSound } from './ui/loader.js';
 import { createApp } from './ui/app.js';
 import { installPixels } from './ui/pixels.js';
+import { loadOffsets } from './ui/sprites.js';
 
 function readSave() {
   try {
@@ -20,7 +21,7 @@ const fonts = () => Promise.race([
 
 async function start() {
   installPixels();
-  const [sound] = await Promise.all([loadSound(), fonts()]);
+  const [sound] = await Promise.all([loadSound(), fonts(), loadOffsets()]);
   const game = createGame({ save: readSave(), random: Math.random });
 
   // 저장은 closed·ready에서만 한다.

@@ -1,9 +1,9 @@
 // 아직 없는 그림을 대신하는 임시 도트. 아트 파일이 들어오면 쓰이지 않는다.
-import { canvas, darker } from './pixels.js';
+import { canvas, lighter, darker } from './pixels.js';
 
 const cache = new Map();
 
-// 납작하게 칠한 모양에 외곽선과 아래쪽 그늘 한 단계를 넣는다.
+// 납작하게 칠한 모양에 외곽선과 위쪽 빛·아래쪽 그늘을 넣는다.
 function finish({ node, g, dot, w, h }) {
   const { data } = g.getImageData(0, 0, w, h);
   const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && data[(y * w + x) * 4 + 3] > 0;
@@ -14,7 +14,8 @@ function finish({ node, g, dot, w, h }) {
       const c = hex(x, y);
       const edge = !solid(x - 1, y) || !solid(x + 1, y) || !solid(x, y - 1) || !solid(x, y + 1);
       if (edge) dot(x, y, darker(c, 0.55));
-      else if (!solid(x, y + 2)) dot(x, y, darker(c, 0.15));
+      else if (!solid(x, y - 2)) dot(x, y, lighter(c, 0.3));
+      else if (!solid(x, y + 2)) dot(x, y, darker(c, 0.2));
     }
   }
   return node;
@@ -36,48 +37,64 @@ function bitmap(rows, colors, w, h) {
   return c.node;
 }
 
+// 비스듬히 내려다본 둥근 판. 바닥 가운데가 (cx, cy), 두께 h
+function disc(p, cx, cy, rx, ry, h, side, top) {
+  for (let i = 0; i <= h; i++) oval(p, cx, cy - i, rx, ry, side);
+  oval(p, cx, cy - h, rx, ry, top);
+}
+
 function ingredient(id, c, toasted) {
-  const p = canvas(48, 16);
+  const p = canvas(48, 32);
   const { dot } = p;
+  const [cx, cy] = [24, 17];
   if (id === 'bun_top') {
-    oval(p, 24, 14, 22, 13, c);
-    p.g.clearRect(0, 15, 48, 1);
-  } else if (id === 'bun_bottom') {
-    dot(2, 7, c, 44, 6);
-    dot(4, 13, c, 40, 2);
-  } else if (id === 'lettuce') {
-    for (let x = 1; x < 47; x++) dot(x, 8 + ((x >> 2) & 1), c, 1, 6 + ((x >> 1) & 1));
-  } else if (id === 'cheese') {
-    dot(2, 7, c, 44, 6);
-    dot(8, 13, c, 7, 2);
-    dot(30, 13, c, 9, 3);
-  } else if (id === 'tomato' || id === 'pickle' || id === 'onion') {
-    dot(3, 7, c, 21, 7);
-    dot(24, 7, c, 21, 7);
-  } else if (id === 'egg') {
-    dot(3, 10, c, 42, 4);
-    dot(16, 8, '#f7b52e', 14, 4);
-  } else if (id === 'bacon') {
-    for (let x = 1; x < 47; x++) dot(x, 9 + ((x >> 3) & 1), x % 9 < 3 ? '#f0b8a0' : c, 1, 5);
-  } else if (id.startsWith('sauce_')) {
-    dot(4, 7, c, 40, 6);
-    for (const x of [8, 19, 33]) dot(x, 12, c, 6, 4);
-  } else {
-    dot(2, 8, c, 44, 6);
-  }
+    disc(p, cx, cy, 20, 11, 2, c, c);
+    oval(p, cx, cy - 6, 20, 11, c);
+  } else if (id === 'bun_bottom') disc(p, cx, cy, 20, 11, 5, darker(c, 0.15), toasted ? lighter(c, 0.2) : '#f8dca4');
+  else if (id === 'cheese') for (let i = -14; i <= 14; i++) dot(cx - 22 + Math.abs(i) * 1.4 | 0, cy - 2 + i, c, 44 - (Math.abs(i) * 1.4 | 0) * 2, 1);
+  else if (id === 'tomato') { oval(p, cx, cy - 7, 10, 6, c); oval(p, cx - 10, cy + 1, 10, 6, c); oval(p, cx + 10, cy + 1, 10, 6, c); }
+  else if (id === 'lettuce') { oval(p, cx, cy - 2, 21, 12, c); for (let x = 5; x < 44; x += 5) dot(x, cy + 6 + (x % 3), c, 3, 4); }
+  else if (id.startsWith('sauce_')) { oval(p, cx, cy - 1, 18, 10, c); for (const x of [10, 22, 33]) dot(x, cy + 6, c, 5, 5); }
+  else disc(p, cx, cy, 20, 11, 3, darker(c, 0.15), c);
   const node = finish(p);
-  if (id === 'bun_top') for (const [x, y] of [[14, 6], [22, 4], [31, 5], [18, 9], [27, 8], [36, 9]]) dot(x, y, '#fff0c8', 2, 1);
-  if (toasted) for (let x = 6; x < 42; x += 6) dot(x, 13, '#5e3216', 3, 1);
+  if (id === 'bun_top') for (const [x, y] of [[15, 6], [23, 3], [31, 5], [19, 10], [27, 9], [36, 10], [11, 12]]) dot(x, y, '#fff0c8', 2, 1);
   return node;
 }
 
 function patty(c, stage) {
-  const p = canvas(48, 24);
-  oval(p, 24, 13, 22, 10, c);
+  const p = canvas(48, 32);
+  disc(p, 24, 17, 20, 11, 4, darker(c, 0.2), c);
   const node = finish(p);
   if (stage === 'perfect' || stage === 'burnt') {
-    for (const x of [13, 21, 29]) for (let i = 0; i < 8; i++) p.dot(x + 4 - (i >> 1), 7 + i, darker(c, 0.6), 2, 1);
+    for (const x of [12, 20, 28]) for (let i = 0; i < 12; i++) p.dot(x + 6 - (i >> 1), 7 + i, darker(c, 0.6), 2, 1);
   }
+  return node;
+}
+
+// 재료통 40×34, 소스통 24×40
+function bin(id, c) {
+  if (id.startsWith('sauce_')) {
+    const p = canvas(24, 40);
+    oval(p, 12, 34, 11, 5, '#4a435e');
+    p.dot(3, 13, c, 18, 20);
+    p.dot(5, 10, c, 14, 3);
+    p.dot(8, 7, '#f0dab4', 8, 3);
+    p.dot(10, 1, '#f0dab4', 4, 6);
+    const node = finish(p);
+    p.dot(4, 19, '#fcefd2', 16, 10);
+    p.dot(9, 21, c, 6, 6);
+    return node;
+  }
+  const p = canvas(40, 34);
+  p.dot(1, 9, '#8494a6', 38, 24);
+  const node = finish(p);
+  p.dot(4, 11, '#343d5a', 32, 11);
+  const q = canvas(40, 34);
+  for (const x of [12, 28]) {
+    if (id === 'cheese') q.dot(x - 9, 7, c, 18, 13);
+    else oval(q, x, 13, 9, 8, c);
+  }
+  p.g.drawImage(finish(q), 0, 0);
   return node;
 }
 
@@ -123,15 +140,14 @@ function cup(c, full) {
 function station(id) {
   if (id === 'toaster') {
     const p = canvas(48, 48);
-    p.dot(4, 16, '#b8705a', 40, 26);
-    p.dot(7, 13, '#b8705a', 34, 4);
-    p.dot(7, 41, '#4a3a44', 6, 4);
-    p.dot(35, 41, '#4a3a44', 6, 4);
+    p.dot(4, 14, '#38988a', 38, 26);
+    p.dot(7, 10, '#38988a', 32, 5);
+    p.dot(7, 39, '#4a3a44', 5, 4);
+    p.dot(34, 39, '#4a3a44', 5, 4);
     const node = finish(p);
-    p.dot(10, 16, '#1c0f16', 28, 3);
-    p.dot(12, 17, '#f08a3a', 24, 1);
-    p.dot(10, 26, '#ffe0a0', 12, 2);
-    p.dot(34, 28, '#ffd45c', 4, 4);
+    p.dot(9, 13, '#184a56', 28, 2);
+    p.dot(9, 17, '#184a56', 28, 2);
+    p.dot(14, 26, '#eaae40', 18, 7);
     return node;
   }
   if (id === 'drink') {
@@ -146,6 +162,25 @@ function station(id) {
     p.dot(12, 28, '#2a1a22', 24, 21);
     p.dot(22, 26, '#c9ced6', 4, 6);
     p.dot(10, 53, '#2a1a22', 28, 2);
+    return node;
+  }
+  if (id === 'grill') {
+    const p = canvas(112, 64);
+    p.dot(1, 11, '#8494a6', 110, 48);
+    p.dot(1, 44, '#4a435e', 110, 13);
+    const node = finish(p);
+    for (const x of [6, 58]) {
+      p.dot(x, 14, '#7a2a28', 48, 28);
+      for (let i = 0; i < 10; i++) p.dot(x + 1 + i * 5, 14, '#322c48', 2, 28);
+    }
+    for (const x of [14, 30, 80, 96]) p.dot(x, 49, '#e2504a', 5, 4);
+    return node;
+  }
+  if (id === 'counter') {
+    const p = canvas(96, 32);
+    p.dot(1, 2, '#dc9450', 94, 26);
+    const node = finish(p);
+    p.dot(2, 24, '#ba6d3e', 92, 3);
     return node;
   }
   if (id === 'trash') {
@@ -203,6 +238,7 @@ const ICONS = {
 function draw(path, c) {
   const [dir, name] = path.replace('.png', '').split('/');
   if (dir === 'ing') return ingredient(name.replace('_toasted', ''), c, name.endsWith('_toasted'));
+  if (dir === 'bin') return bin(name, c);
   if (dir === 'patty') return patty(c, name.split('_').at(-1));
   if (dir === 'customer') return animal(name.split('_')[0], c, name.split('_')[1]);
   if (dir === 'side') return cup(c, true);

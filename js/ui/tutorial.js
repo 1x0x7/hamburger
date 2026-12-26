@@ -5,13 +5,13 @@ import { sprite } from './sprites.js';
 const KEY = 'hamburger:tutorial';
 const STEPS = [
   ['.customer.front', '손님을 터치하면 주문이 보여요.'],
-  ['.bins', '패티를 그릴로 끌어다 놓아요. 터치해도 올라가요.'],
+  ['[data-drag="patty:patty_beef"]', '패티를 그릴로 끌어다 놓아요. 터치해도 올라가요.'],
   ['.grill', '게이지를 보고 터치해 뒤집고, 다 구우면 조립대로 끌어요.'],
-  ['.toaster', '구운 빵 주문이면 토스터에서 빵을 구워요.'],
+  ['.toaster', '구운 빵 주문이면 토스터를 터치해 빵을 구워요.'],
   ['.shelf', '아랫빵 → 속재료 → 윗빵 순서로 쌓아요.'],
-  ['.plate-btn', '다 쌓았으면 담기! 버거가 트레이로 가요.'],
+  ['.main-btn', '다 쌓았으면 담기! 버거가 옆 접시로 가요.'],
   ['.trash', '잘못 만들었으면 여기로 끌어 버려요.'],
-  ['.tray', '트레이의 음식을 손님에게 끌면 서빙!'],
+  ['.main-btn', '주문한 게 다 있으면 서빙! 손님에게 끌어도 돼요.'],
 ];
 
 export function createTutorial(ctx, stage) {
@@ -52,7 +52,7 @@ export function createTutorial(ctx, stage) {
     const [x, y, w, h] = [(r.left - base.left) / scale, (r.top - base.top) / scale, r.width / scale, r.height / scale];
     place(ring, x - 2, y - 2, w + 4, h + 4);
     place(hand, Math.min(448, x + w / 2 - 16), Math.min(238, y + h - 10), 32, 32);
-    place(card, 130, y > 90 ? 26 : 150, 220, 'auto');
+    place(card, 130, y > 90 ? 40 : 160, 220, 'auto');
     card.style.height = '';
   }
 

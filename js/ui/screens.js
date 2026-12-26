@@ -1,6 +1,7 @@
 // 영업 전, 정산, 상점, 트럭 도착 화면.
 import { el, button, update, won, stars } from './dom.js';
 import { sprite, color } from './sprites.js';
+import { BALANCE } from '../data/balance.js';
 
 export function createScreens(ctx) {
   const { names, act } = ctx;
@@ -27,7 +28,7 @@ export function createScreens(ctx) {
       box([
         el('p', 'today', `${s.day}일차`),
         el('p', '', `가진 돈 ${won(s.money)}`),
-        stars(s.stars),
+        stars(s.stars, BALANCE.release.maxStars),
         button('영업 시작', 'btn big', () => act('startDay', {}, 'click')),
       ]),
     ];
@@ -54,8 +55,8 @@ export function createScreens(ctx) {
   // 원래 크기로만 그려 도트 굵기를 맞춘다.
   function shopIcon({ id, type }) {
     if (type === 'side') return sprite(`side/${id}.png`, { w: 32, h: 32, bg: color(id) });
-    if (id.startsWith('patty_')) return sprite(`patty/${id}_raw.png`, { w: 48, h: 24, bg: color('raw') });
-    if (type === 'ingredient') return sprite(`ing/${id}.png`, { w: 48, h: 16, bg: color(id) });
+    if (id.startsWith('patty_')) return sprite(`patty/${id}_raw.png`, { w: 48, h: 32, bg: color('raw') });
+    if (type === 'ingredient') return sprite(`ing/${id}.png`, { w: 48, h: 32, bg: color(id) });
     return el('span', 'tag', { machine: '기계', upgrade: '확장', decor: '장식' }[type] ?? '');
   }
 
@@ -64,7 +65,7 @@ export function createScreens(ctx) {
     const locked = !item.owned && item.starReq > s.stars;
     const card = el('div', `card${locked ? ' locked' : ''}`);
     const icon = item.type === 'menu'
-      ? sprite('ing/bun_top.png', { w: 48, h: 16, bg: color('bun_top') })
+      ? sprite('ing/bun_top.png', { w: 48, h: 32, bg: color('bun_top') })
       : shopIcon(item);
     const info = el('div', 'info');
     info.append(el('b', '', names.shopItem(item)));

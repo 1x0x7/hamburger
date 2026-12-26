@@ -59,7 +59,7 @@ export function createApp({ stage, game, sound, persist }) {
   }
 
   const ctx = {
-    game, names, act, toast, play,
+    game, names, act, toast, play, stage,
     dismissed: false, // 보내기로 나간 손님인지(대사 구분)
     state: () => game.getState(),
     toggleMute() {

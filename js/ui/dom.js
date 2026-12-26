@@ -33,8 +33,8 @@ export const clock = (ms) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-export function stars(count) {
+export function stars(count, max = 5) {
   const node = el('span', 'stars');
-  for (let i = 0; i < 5; i++) node.append(sprite('ui/star.png', { w: 16, h: 16, bg: '#f7c23c', cls: i < count ? '' : 'off' }));
+  for (let i = 0; i < max; i++) node.append(sprite('ui/star.png', { w: 16, h: 16, bg: '#f7c23c', cls: i < count ? '' : 'off' }));
   return node;
 }
