@@ -48,6 +48,7 @@
 | `ui/cup_empty.png` `ui/cup_full.png` | 32×32 |
 | `ui/panel_day.png` `ui/panel_evening.png` `ui/button.png` 9-slice, 테두리 8px | 24×24 |
 | `bg/shop_day.png` `bg/shop_evening.png` 영업 화면 배경 | 480×270 |
+| `decor/decor_plant.png` / `decor/decor_sign.png`. 화면 (138,7) / (312,56), 배경 위·손님 뒤 | 24×40 / 64×24 |
 
 - 첫 출시 재료: 빵, 소고기 패티, 치즈, 양상추, 토마토, 케첩, 마요네즈, 불고기 소스. 양파·피클은 다음 단계.
 - 물건 밑 그림자는 UI가 옅은 타원으로 그린다.

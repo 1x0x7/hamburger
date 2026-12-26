@@ -65,7 +65,7 @@ export function createScreens(ctx) {
     if (type === 'side') return sprite(`side/${id}.png`, { w: 48, h: 32, bg: color(id) });
     if (id.startsWith('patty_')) return sprite(`patty/${id}_raw.png`, { w: 48, h: 32, bg: color('raw') });
     if (type === 'ingredient') return sprite(`ing/${id}.png`, { w: 48, h: 32, bg: color(id) });
-    return el('span', 'tag', '장식');
+    return id === 'decor_sign' ? crop(`decor/${id}.png`, 64, 24) : crop(`decor/${id}.png`, 24, 40);
   }
 
   function shopCard(s, item) {
