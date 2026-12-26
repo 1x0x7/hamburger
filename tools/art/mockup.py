@@ -1,18 +1,18 @@
-"""480×270 전체 화면 목업 2안. 배치와 그림체는 같고 분위기만 다르다.
+"""완성 그림을 실제 화면처럼 배치해 보는 480×270 목업. A: 낮, C: 저녁
 
-실행: python3 tools/art/mockup.py [day evening]  → tools/art/preview_a.png, preview_c.png
+먼저 build.py로 assets/img를 만든다. 실행: python3 tools/art/mockup.py [day evening]
 """
+import json
 import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-import props as pr
 import ui
-from critters import CAST
 from engine import C, S
 from scenes import LANTERNS, ZW, scene
 
 HERE = Path(__file__).resolve().parent
+IMG = HERE.parents[1] / 'assets' / 'img'
 W, H = 480, 270
 
 
@@ -33,16 +33,16 @@ def soft_light(scr, theme):
         a[..., :3] *= np.array([.97, .93, .97])
         for lx, ly in LANTERNS:
             f = np.clip(1 - np.hypot(x - lx, y - (ZW * float(S) + 5 - ly * float(C))) / 52, 0, 1)
-            f = (np.ceil(f * 2) / 2)[..., None] * .10      # 2단계의 옅은 등불
+            f = (np.ceil(f * 3) / 3)[..., None] * .16      # 3단계의 은은한 등불
             a[..., :3] = a[..., :3] * (1 - f) + np.array([255, 206, 130]) * f
     if theme == 'day':                                     # 창으로 든 햇살
         for x0 in (190, 232, 274):
             q = (y > 80) & (y < 135) & (np.abs(x - x0 - (y - 80) * .5) < 15)
-            a[q, :3] = a[q, :3] * .92 + np.array([255, 250, 214]) * .08
+            a[q, :3] = a[q, :3] * .86 + np.array([255, 250, 214]) * .14
     return Image.fromarray(a.astype(np.uint8))
 
 
-def shade(scr, x, y, rx, ry, k=.12):
+def shade(scr, x, y, rx, ry, k=.17):
     a = np.array(scr).astype(float)
     yy, xx = np.mgrid[0:H, 0:W]
     m = ((xx + .5 - x) / rx) ** 2 + ((yy + .5 - y) / ry) ** 2 <= 1
@@ -69,8 +69,13 @@ def pr_rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
 
+def load(name):
+    return Image.open(IMG / f'{name}.png')
+
+
 def draw(theme):
-    scr = soft_light(scene(theme), theme)
+    off = json.loads((IMG / 'ing/offsets.json').read_text())
+    scr = load(f'bg/shop_{theme}')
 
     def put(im, x, y):
         scr.alpha_composite(im, (x, y))
@@ -78,66 +83,66 @@ def draw(theme):
     # 손님: 일자 줄. 맨 왼쪽이 응대 손님
     for i, (n, x) in enumerate(zip(('cat', 'rabbit', 'panda', 'tiger', 'sheep', 'dog'), (148, 206, 259, 311, 362, 418))):
         scr = shade(scr, x + 32, 127, 17, 6)
-        put(CAST[n]('happy' if i == 0 else 'wait'), x, 68)
+        put(load(f"customer/{n}_{'happy' if i == 0 else 'wait'}"), x, 68)
 
     # 왼쪽: 토스터, 그릴
     scr = shade(scr, 36, 189, 25, 9)
-    scr.alpha_composite(pr.toaster(), (12, 151))
+    scr.alpha_composite(load('station/toaster'), (12, 151))
     scr = shade(scr, 68, 241, 62, 20)
-    scr.alpha_composite(pr.grill(), (10, 195))
+    scr.alpha_composite(load('station/grill'), (10, 195))
     for x, c in ((41, 'raw'), (92, 'perfect')):
-        m = pr.Model()
-        pr.layer(m, 'patty_beef', cook=c)
-        scr.alpha_composite(m.render(48, 32, 24, 17), (x - 24, 206))
+        scr.alpha_composite(load(f'patty/patty_beef_{c}'), (x - 24, 206))
     # 튀김기 자리는 비워 두고 쓰레기통
     scr = shade(scr, 112, 183, 14, 6)
-    scr.alpha_composite(pr.trash(), (96, 156))
+    scr.alpha_composite(load('station/trash'), (96, 156))
 
     # 가운데: 조립대와 버거, 콜라
     scr = shade(scr, 217, 224, 50, 16)
-    scr.alpha_composite(pr.board(), (168, 202))
-    scr.alpha_composite(pr.stack(['bun_bottom', 'patty_beef', 'cheese', 'lettuce', 'tomato'], 64, 64, 47, True), (184, 166))
-    top = pr.stack(['bun_top'], 64, 64, 47, True)
-    scr.alpha_composite(top, (184, 131))
+    scr.alpha_composite(load('station/counter'), (168, 202))
+    y = 197
+    for n in ('bun_bottom_toasted', 'patty_beef', 'cheese', 'lettuce', 'tomato'):
+        scr.alpha_composite(load('patty/patty_beef_perfect' if n == 'patty_beef' else f'ing/{n}'), (192, y))
+        y -= off[n]
+    scr.alpha_composite(load('ing/bun_top_toasted'), (192, y - 20))
     scr = shade(scr, 160, 190, 9, 4)
-    scr.alpha_composite(pr.cup(), (143, 164))
+    scr.alpha_composite(load('side/cola'), (143, 164))
 
     # 오른쪽: 재료통 6개 + 소스통 3개, 음료
     for i, n in enumerate(('bun_top', 'bun_bottom', 'patty_beef', 'cheese', 'lettuce', 'tomato')):
         x, y = 296 + (i % 3) * 42, 196 + (i // 3) * 33
         scr = shade(scr, x + 21, y + 26, 21, 8)
-        scr.alpha_composite(pr.bin_of(n), (x, y))
-    for i, n in enumerate(pr.SAUCE):
+        scr.alpha_composite(load(f'bin/{n}'), (x, y))
+    for i, n in enumerate(('sauce_ketchup', 'sauce_mayo', 'sauce_bulgogi')):
         x = 304 + i * 42
         scr = shade(scr, x + 13, 192, 13, 5)
-        scr.alpha_composite(pr.bottle(n), (x, 157))
+        scr.alpha_composite(load(f'bin/{n}'), (x, 157))
     scr = shade(scr, 450, 232, 24, 12)
-    scr.alpha_composite(pr.drink(), (426, 178))
-    scr.alpha_composite(pr.cup(False), (434, 200))
+    scr.alpha_composite(load('station/drink'), (426, 178))
+    scr.alpha_composite(load('ui/cup_empty'), (434, 200))
 
     # UI
-    pn, bt = ui.panel(theme), ui.button()
+    pn, bt = load(f'ui/panel_{theme}'), load('ui/button')
     ink, hot = ui.PANELS[theme][1:]
     scr.alpha_composite(nine(pn, 104, 26), (3, 3))
     scr = text(scr, 12, 8, '3일', ink)
     scr = text(scr, 50, 8, '01:42', hot)
     scr.alpha_composite(nine(pn, 50, 26), (344, 3))
-    scr.alpha_composite(ui.star(), (352, 8))
-    scr.alpha_composite(ui.star(), (370, 8))
+    scr.alpha_composite(load('ui/star'), (352, 8))
+    scr.alpha_composite(load('ui/star'), (370, 8))
     scr.alpha_composite(nine(pn, 82, 26), (395, 3))
-    scr.alpha_composite(ui.coin(), (402, 8))
+    scr.alpha_composite(load('ui/coin'), (402, 8))
     scr = text(scr, 420, 8, '12,500', ink)
     # 주문표
     scr = shade(scr, 72, 130, 46, 3, .3)
     scr.alpha_composite(ui.ticket(92, 98), (26, 33))
-    scr.alpha_composite(pr.stack(['bun_bottom', 'sauce_mayo', 'patty_beef', 'tomato', 'lettuce', 'bun_top'], 64, 64, 46, True), (22, 33))
-    scr.alpha_composite(pr.cup(), (82, 58))
+    scr.alpha_composite(load('burger/veggie_toasted'), (22, 33))
+    scr.alpha_composite(load('side/cola'), (84, 58))
     scr = text(scr, 32, 93, '구움', '#b03a1e')
     scr = text(scr, 32, 109, '치즈 추가', '#3a1a26')
     for i in range(5):
-        scr.alpha_composite(ui.heart(i < 4), (150 + i * 14, 58))
+        scr.alpha_composite(load('ui/heart') if i < 4 else ui.heart(False), (150 + i * 14, 58))
     scr.alpha_composite(nine(bt, 64, 26), (184, 239))
-    scr = text(scr, 200, 242, '서빙', '#fffbe0', edge='#1f6a5c')
+    scr = text(scr, 200, 242, '서빙', '#fffbe0', edge='#0f4a48')
     scr.resize((W * 3, H * 3), Image.NEAREST).save(HERE / f'preview_{NAMES[theme]}.png')
 
 

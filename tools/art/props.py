@@ -1,5 +1,6 @@
 """음식, 기계, 재료통, 가게. 손님과 같은 카메라로 찍는다."""
 import numpy as np
+from PIL import Image
 from engine import Model, ball, block, box, cut, disc, limb, noise, ring, stamp
 
 STEEL = ('#1c2036', '#343d5a', '#56647f', '#8494a6', '#b6c4c8', '#eef4e6')
@@ -43,13 +44,13 @@ def layer(m, name, y=0.0, toasted=False, cook='perfect'):
         return 6
     if name == 'bun_top':
         r = TOAST if toasted else BUN
-        m.add(cut(ball((0, y + 1, 0), (20.6, 13.5, 20.6)), block(-40, y - 40, -40, 40, y, 40, 0)), r,
+        m.add(cut(ball((0, y + 1, 0), (20.6, 13, 20.6)), block(-40, y - 40, -40, 40, y, 40, 0)), r,
               tex=lambda p: crumbs(p[:, 0], p[:, 2]) * .05 + .03)
         g = np.random.default_rng(3)
         for i in range(17):
             a, d = i * 2.4, 3.6 * np.sqrt(i + .4)
             x, z = d * np.cos(a), d * np.sin(a)
-            h = 13.5 * np.sqrt(max(0, 1 - (x * x + z * z) / 20.6 ** 2))
+            h = 13 * np.sqrt(max(0, 1 - (x * x + z * z) / 20.6 ** 2))
             m.add(ball((x, y + 1 + h, z), (1.5, .8, 1.0)), ('#b8803e', '#dcb070', '#fff0c4', '#fff8dc', '#fffdf0', '#ffffff'))
         return 14
     if name == 'patty_beef':
@@ -66,15 +67,15 @@ def layer(m, name, y=0.0, toasted=False, cook='perfect'):
             a = (p[:, 0] + p[:, 2]) * .7071
             b = (p[:, 0] - p[:, 2]) * .7071
             r = np.hypot(p[:, 0], p[:, 2])
-            q = np.stack([a, p[:, 1] - y - 1 + np.maximum(r - 18.5, 0) * .75, b], 1)
-            return box((0, 0, 0), (18.3, 1.1, 18.3), .8)(q) * .75
+            q = np.stack([a, p[:, 1] - y - 1 + np.maximum(r - 17, 0) * .3, b], 1)
+            return np.maximum(box((0, 0, 0), (17.6, 1.1, 17.6), .8)(q), r - 21.2) * .75   # 모서리가 빵 밖으로 살짝 늘어진다
         m.add(f, CHEESE)
         return 2
     if name == 'lettuce':
         def f(p):
             a, r = np.arctan2(p[:, 2], p[:, 0]), np.hypot(p[:, 0], p[:, 2])
             w = np.sin(a * 11) * np.clip((r - 11) / 9, 0, 1)
-            return np.maximum(np.abs(p[:, 1] - y - 1.6 - w * 1.9) - .9, r - 22 - np.sin(a * 7) * .9) * .55
+            return np.maximum(np.abs(p[:, 1] - y - 1.6 - w * 1.4) - .9, r - 21.4 - np.sin(a * 7) * .7) * .55
         m.add(f, LEAF, tex=lambda p: np.where(np.abs(np.sin(np.arctan2(p[:, 2], p[:, 0]) * 5.5)) < .12, .16, .06))
         return 3
     if name == 'tomato':
@@ -85,23 +86,38 @@ def layer(m, name, y=0.0, toasted=False, cook='perfect'):
     if name in SAUCE:
         def f(p):
             a = np.arctan2(p[:, 2], p[:, 0])
-            R = 18.4 + 1.8 * np.sin(a * 6) + 1.2 * np.sin(a * 9 + 1)
+            R = 19.4 + 1.0 * np.sin(a * 6) + .7 * np.sin(a * 9 + 1)
             r = np.hypot(p[:, 0], p[:, 2])
-            drip = np.maximum(r - 17.5, 0) * .8
+            drip = np.maximum(r - 17.5, 0) * .5
             return np.maximum(np.abs(p[:, 1] - y - .9 + drip) - 1.0, r - R) * .6
         m.add(f, SAUCE[name], tex=lambda p: .05 + .1 * np.sin(np.hypot(p[:, 0] + 3, p[:, 2] + 2) * .8))
         return 1.8
     raise KeyError(name)
 
 
-def stack(names, w=64, h=64, base=None, toasted=False, plate=False):
-    m, y = Model(), 0.0
-    if plate:
-        m.add(disc((0, 1, 0), 24, 1.2, 1, .3), PAPER)
-        y = 2.0
-    for n in names:
-        y += layer(m, n, y, toasted)
-    return m.render(w, h, w / 2, base or h - 16.5)
+OFFSETS = {'bun_bottom': 5, 'bun_bottom_toasted': 5, 'patty_beef': 4, 'cheese': 3, 'lettuce': 3, 'tomato': 3,
+           'sauce_ketchup': 2, 'sauce_mayo': 2, 'sauce_bulgogi': 2, 'bun_top': 11, 'bun_top_toasted': 11}
+RECIPE = {'basic': ['patty_beef', 'sauce_ketchup'], 'cheese': ['patty_beef', 'cheese', 'sauce_ketchup'],
+          'veggie': ['sauce_mayo', 'patty_beef', 'tomato', 'lettuce'],
+          'bulgogi': ['sauce_mayo', 'patty_beef', 'sauce_bulgogi', 'lettuce']}
+AX, AY = 24, 17.5      # 재료 바닥 중심이 놓이는 자리
+
+
+def piece(name, toasted=False, cook='perfect', pad=0):
+    m = Model()
+    layer(m, name, 0.0, toasted, cook)
+    return m.render(48 + 2 * pad, 32 + 2 * pad, AX + pad, AY + pad)
+
+
+def burger(name, toasted=False):
+    """주문 창 64×64. 게임에서 쌓는 것과 같은 그림·간격으로 쌓아 가운데 놓는다."""
+    parts = ['bun_bottom', *RECIPE[name], 'bun_top']
+    rise = sum(OFFSETS[n] for n in parts[:-1])
+    im, y = Image.new('RGBA', (64, 64)), 16 + rise // 2
+    for n in parts:
+        im.alpha_composite(piece(n, toasted), (8, y))
+        y -= OFFSETS[n]
+    return im
 
 
 # ---------- 재료통: 40×34 ----------
@@ -223,21 +239,21 @@ def drink(cup_level=None):
     return m.render(48, 64, 24, 53)
 
 
-def cup(full=True):
+def cup(full=True, straw=True):
     m = Model()
     m.add(cut(disc((0, 9, 0), 7, 9, 1, .16), disc((0, 14, 0), 6, 8, .3, .16)), PAPER, [(lambda p: (np.abs(p[:, 1] - 8) < 3.6), RED)])
     if full:
         m.add(disc((0, 14, 0), 6.6, 1.2, .3), SOY, tex=lambda p: crumbs(p[:, 0], p[:, 2]) * .3)
         m.add(box((-2.4, 16, 1.4), (2.2, 1.8, 2.2), .6), GLASS[2:] + ('#e8fbff', '#ffffff'))
         m.add(box((2.6, 15.6, -1.6), (2.2, 1.8, 2.2), .6), GLASS[2:] + ('#e8fbff', '#ffffff'))
-        m.add(limb((3, 12, 0), (7, 27, -3), 1.1, 1.1), KETCHUP)
+        if straw:
+            m.add(limb((3, 12, 0), (7, 27, -3), 1.1, 1.1), KETCHUP)
     return m.render(32, 32, 16, 24.5)
 
 
 def board():
     m = Model()
     m.add(block(-46, 0, -17, 46, 5, 17, 3), OAK, tex=lambda p: .05 * np.sin(p[:, 2] * 1.1 + np.sin(p[:, 0] / 12) * 1.4) + .02)
-    m.add(ring((0, 5, 0), 24, .7), OAK[:4] + OAK[2:4])
     m.add(disc((39, 5, 0), 3, .7, .2), WALNUT)
     return m.render(96, 32, 48, 19)
 
@@ -248,4 +264,37 @@ def trash():
     m.add(ring((0, 22, 0), 11.6, 1.2), STEEL)
     m.add(ball((-2, 14, 1), (5, 4, 5)), PAPER)
     m.add(ball((4, 13, -3), (4, 4, 4)), BUN)
-    return m.render(32, 34, 16, 25)
+    return m.render(32, 34, 16, 25.8)
+
+
+def truck():
+    """배달 트럭. 옆면이 보인다."""
+    m = Model()
+    m.add(block(-43, 6, -12, 17, 40, 12, 2.5), PAPER, [(lambda p: (np.abs(p[:, 1] - 11) < 2.6) & (p[:, 2] > 10), RED), (lambda p: p[:, 1] > 39, PAPER)])
+    m.add(block(15, 6, -11, 42, 20, 11, 3), RED)
+    m.add(block(15, 16, -10.5, 35, 34, 10.5, 4), RED, [(lambda p: (p[:, 2] > 9.5) & (p[:, 0] > 20) & (p[:, 0] < 32) & (p[:, 1] > 20) & (p[:, 1] < 30), GLASS[2:] + ('#d8f4f4', '#ffffff')),
+                                                    (lambda p: (p[:, 0] > 34) & (np.abs(p[:, 2]) < 8) & (p[:, 1] > 20), GLASS)])
+    m.add(block(-44, 4, -11.5, 43, 8, 12.4, 1), IRON)
+    for x in (-28, 28):
+        m.add(ball((x, 6, 12), (7.4, 7.4, 3)), IRON)
+        m.add(ball((x, 6, 14.6), (3.4, 3.4, 1.4)), STEEL)
+    m.add(ball((42, 13, 8), (1.6, 2.4, 2.4)), BRASS)
+    im = m.render(96, 48, 48, 37)
+    stamp(im, 24, 14, ['....oooooooo....', '..oobbbbbbbboo..', '.obbwbbbwbbwbbo.', '.obbbbbbbbbbbbo.', 'oggggggggggggggo', '.oppppppppppppo.', '.obbbbbbbbbbbbo.', '..oooooooooooo..'],
+          {'o': '#7a3c28', 'b': '#f0b25c', 'w': '#fff4cc', 'g': '#5cae54', 'p': '#8a4a2c'})
+    return im
+
+
+def hand():
+    """튜토리얼 손. 손가락 끝은 (7, 2)."""
+    # 화면 평면 위에 놓는다
+    q = lambda x, y, d=0: (x, -y * .766 + d * .643, y * .643 + d * .766)
+    glove = ('#5a3a5a', '#a88aa0', '#d8c0cc', '#f4e6e4', '#fffaf4', '#ffffff')
+    m = Model()
+    m.add(limb(q(-1, 0), q(-7, -11.5), 3.5, 2.9), glove, group='h', k=2)
+    m.add(ball(q(3.5, 3.5), (8, 7, 6)), glove, group='h', k=2)
+    m.add(limb(q(4, 0, 4), q(1.5, -5, 4), 3, 2.8), glove)
+    m.add(limb(q(8.5, 2, 4), q(6.5, -3, 4), 3, 2.6), glove)
+    m.add(limb(q(-1, 6, 3), q(-6.5, 3, 4), 3, 2.6), glove)
+    m.add(limb(q(7, 9.5), q(8.4, 11.2), 6.4, 6.4), TEAL)
+    return m.render(32, 32, 15.5, 15)
